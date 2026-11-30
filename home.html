@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Всё для поездки по Калининградской области — прототип</title>
+  <meta name="description" content="Кликабельный прототип агрегатора: жильё, экскурсии, афиша, транспорт, рестораны и места Калининградской области.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="home">
+  <div data-header></div>
+
+  <main>
+    <!-- Первый экран -->
+    <section class="hero">
+      <div class="container hero__grid">
+        <div>
+          <h1 class="hero__title" data-i18n="home.hero.title">Вся поездка <em>в одном месте</em></h1>
+          <p class="hero__lead" data-i18n="home.hero.lead">Жильё, экскурсии, афиша, транспорт, рестораны и что посмотреть в Калининградской области. Экскурсии бронируете прямо здесь, отели и билеты открываются у партнёров.</p>
+          <form class="search search--lg hero__search" action="search.html" role="search">
+            <span data-icon="search"></span>
+            <label class="visually-hidden" for="q" data-i18n="search.label">Что ищем</label>
+            <input id="q" name="q" type="search" placeholder="Место, экскурсия, отель или событие" data-i18n-placeholder="search.placeholder">
+            <button class="btn btn--primary" type="submit" data-i18n="search.submit">Найти</button>
+          </form>
+          <p class="hero__hints"><span data-i18n="home.hero.try">Например:</span>
+            <a href="search.html?q=коса">Куршская коса</a>·
+            <a href="search.html?q=Светлогорск">Светлогорск</a>·
+            <a href="search.html?q=органный">органный вечер</a>
+          </p>
+        </div>
+
+        <div class="hero__visual">
+          <div class="hero__photo"><img src="img/hero.jpg" alt="Остров с кирпичным собором посреди реки на закате" fetchpriority="high"></div>
+          <a class="hero__float" href="offer-own.html?id=t1">
+            <img src="img/tour.jpg" alt="">
+            <span>
+              <span class="hero__float-title">Куршская коса: дюны и Танцующий лес</span><br>
+              <span data-badge="own"></span>
+            </span>
+          </a>
+          <a class="hero__float hero__float--2" href="offer-partner.html?id=s2">
+            <img src="img/room.jpg" alt="">
+            <span>
+              <span class="hero__float-title">Отель «Балтийская дача», от 5 900 ₽</span><br>
+              <span data-badge="partner"></span>
+            </span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Категории -->
+    <section class="section" aria-labelledby="cats-t" style="padding-top:0">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <h2 class="section__title" id="cats-t" data-i18n="home.cats.title">Что нужно для поездки</h2>
+            <p class="section__sub" data-i18n="home.cats.sub">Семь разделов. Значки внизу плитки показывают, где бронируется.</p>
+          </div>
+        </div>
+        <nav class="cats" data-cats aria-label="Категории"></nav>
+      </div>
+    </section>
+
+    <!-- Три типа предложений -->
+    <section class="section" aria-labelledby="how-t">
+      <div class="container">
+        <h2 class="section__title visually-hidden" id="how-t">Где бронируется предложение</h2>
+        <div class="how">
+          <div class="how__item">
+            <span data-badge="own" data-lg></span>
+            <p class="how__title" data-i18n="home.how.own.title">Бронируете и платите здесь</p>
+            <p class="how__text" data-i18n="home.how.own.text">Экскурсии, трансферы, гостевые дома и события местных организаторов. Подтверждение сразу, всё в одном месте.</p>
+          </div>
+          <div class="how__item">
+            <span data-badge="partner" data-lg></span>
+            <p class="how__title" data-i18n="home.how.partner.title">Открывается у партнёра</p>
+            <p class="how__text" data-i18n="home.how.partner.text">Отели, прокат машин, такси, билеты. Цена «от», бронь и оплата на сайте сервиса-партнёра.</p>
+          </div>
+          <div class="how__item">
+            <span data-badge="info" data-lg></span>
+            <p class="how__title" data-i18n="home.how.info.title">Просто полезно знать</p>
+            <p class="how__text" data-i18n="home.how.info.text">Достопримечательности, кафе и расписания: часы работы, адрес и как добраться.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Популярное -->
+    <section class="section" id="popular" aria-labelledby="pop-t">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <h2 class="section__title" id="pop-t" data-i18n="home.popular.title">Популярное в Калининградской области</h2>
+            <p class="section__sub" data-i18n="home.popular.sub">Сердечко откладывает предложение в избранное, аккаунт не нужен.</p>
+          </div>
+          <a class="btn btn--ghost" href="search.html" data-i18n="home.popular.all">Все предложения</a>
+        </div>
+        <div class="offer-grid offer-grid--scroll" data-popular></div>
+      </div>
+    </section>
+
+    <!-- Карта -->
+    <section class="section" aria-labelledby="map-t">
+      <div class="container">
+        <div class="map-teaser">
+          <div data-map-teaser style="position:absolute;inset:0"></div>
+          <div class="map-teaser__panel">
+            <h2 class="section__title" id="map-t" data-i18n="home.map.title">Всё на одной карте</h2>
+            <p data-i18n="home.map.text">От дюн Куршской косы до острова Канта: смотрите, что рядом с вашим жильём.</p>
+            <a class="btn btn--primary" href="search.html?cat=tours&amp;view=map"><span data-icon="map"></span><span data-i18n="home.map.cta">Открыть карту экскурсий</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div data-footer></div>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

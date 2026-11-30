@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Куда едем? — прототип</title>
+  <meta name="description" content="Стартовая страница агрегатора: выбор региона и места поездки.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="start" class="is-start">
+  <div class="start">
+    <!-- Фон: два слоя для плавной смены фото -->
+    <div class="start__bg" aria-hidden="true">
+      <img class="start__bg-img is-shown" data-bg="a" src="img/city-kosa.jpg" alt="" loading="eager">
+      <img class="start__bg-img" data-bg="b" alt="" loading="eager">
+    </div>
+    <div class="start__scrim" aria-hidden="true"></div>
+
+    <header class="start-header">
+      <div class="start__wrap start-header__row">
+        <a class="logo logo--on-photo" href="home.html" title="Логотип-заглушка: у продукта пока нет названия">
+          <span class="logo__mark" data-icon="compass"></span>
+          <span class="logo__name" data-i18n="app.name">Всё для поездки</span>
+        </a>
+        <form class="start-search" action="search.html" role="search">
+          <span data-icon="search"></span>
+          <label class="visually-hidden" for="sq" data-i18n="search.label">Что ищем</label>
+          <input id="sq" name="q" type="search" placeholder="Место, экскурсия, отель или событие" data-i18n-placeholder="search.placeholder">
+        </form>
+        <a class="btn btn--on-photo" href="search.html?view=map" aria-label="Показать на карте"><span data-icon="map"></span><span data-i18n="start.map">Показать на карте</span></a>
+        <a class="fav-link fav-link--on-photo" href="favorites.html"><span data-icon="heart"></span><span class="fav-link__text" data-i18n="nav.favorites">Избранное</span></a>
+      </div>
+    </header>
+
+    <main class="start__wrap start__main">
+      <section class="start__regions" aria-labelledby="start-t">
+        <h1 class="visually-hidden" id="start-t" data-i18n="start.title">Куда едем?</h1>
+        <ol class="regions" data-regions aria-label="Регионы"></ol>
+        <div class="start__region-body" data-region-body></div>
+      </section>
+
+      <section class="start__places" aria-labelledby="places-t" data-places-wrap>
+        <div class="start__places-head">
+          <h2 class="start__places-title" id="places-t" data-i18n="start.places">Популярные места</h2>
+          <div class="start__arrows">
+            <button class="round-btn" type="button" data-scroll="-1" aria-label="Предыдущие места"><span data-icon="back"></span></button>
+            <button class="round-btn" type="button" data-scroll="1" aria-label="Следующие места"><span data-icon="arrow"></span></button>
+          </div>
+        </div>
+        <ul class="places" data-places></ul>
+      </section>
+    </main>
+
+    <p class="start__note" data-i18n="start.photo.note">Фото — иллюстрации для прототипа</p>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
