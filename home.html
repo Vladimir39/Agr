@@ -14,47 +14,26 @@
   <div data-header></div>
 
   <main>
-    <!-- Первый экран -->
-    <section class="hero">
-      <div class="container hero__grid">
-        <div>
-          <h1 class="hero__title" data-i18n="home.hero.title">Вся поездка <em>в одном месте</em></h1>
-          <p class="hero__lead" data-i18n="home.hero.lead">Жильё, экскурсии, афиша, транспорт, рестораны и что посмотреть в Калининградской области. Экскурсии бронируете прямо здесь, отели и билеты открываются у партнёров.</p>
-          <form class="search search--lg hero__search" action="search.html" role="search">
-            <span data-icon="search"></span>
-            <label class="visually-hidden" for="q" data-i18n="search.label">Что ищем</label>
-            <input id="q" name="q" type="search" placeholder="Место, экскурсия, отель или событие" data-i18n-placeholder="search.placeholder">
-            <button class="btn btn--primary" type="submit" data-i18n="search.submit">Найти</button>
-          </form>
-          <p class="hero__hints"><span data-i18n="home.hero.try">Например:</span>
-            <a href="search.html?q=коса">Куршская коса</a>·
-            <a href="search.html?q=Светлогорск">Светлогорск</a>·
-            <a href="search.html?q=органный">органный вечер</a>
-          </p>
-        </div>
-
-        <div class="hero__visual">
-          <div class="hero__photo"><img src="img/hero.jpg" alt="Остров с кирпичным собором посреди реки на закате" fetchpriority="high"></div>
-          <a class="hero__float" href="offer-own.html?id=t1">
-            <img src="img/tour.jpg" alt="">
-            <span>
-              <span class="hero__float-title">Куршская коса: дюны и Танцующий лес</span><br>
-              <span data-badge="own"></span>
-            </span>
-          </a>
-          <a class="hero__float hero__float--2" href="offer-partner.html?id=s2">
-            <img src="img/room.jpg" alt="">
-            <span>
-              <span class="hero__float-title">Отель «Балтийская дача», от 5 900 ₽</span><br>
-              <span data-badge="partner"></span>
-            </span>
-          </a>
-        </div>
+    <!-- Первый экран: фото выбранного места на всю ширину, заголовок и поиск поверх (2026-12-02) -->
+    <section class="home-hero" aria-labelledby="hero-t">
+      <div class="home-hero__media" aria-hidden="true">
+        <img data-hero-img src="img/city-kosa.jpg" alt="" fetchpriority="high" loading="eager">
       </div>
+      <div class="container home-hero__in">
+        <h1 class="home-hero__title" id="hero-t" data-hero-title>Калининградская область</h1>
+        <p class="home-hero__lead"><span data-hero-lead></span> <span class="home-hero__count" data-hero-count></span></p>
+        <form class="hs" action="search.html" role="search" aria-label="Поиск по каталогу" data-hs></form>
+        <p class="home-hero__hints"><span data-i18n="home.hero.try">Например:</span>
+          <a href="search.html?q=коса">Куршская коса</a>
+          <a href="search.html?tag=evening">чем заняться вечером</a>
+          <a href="search.html?q=органный">органный вечер</a>
+        </p>
+      </div>
+      <p class="home-hero__note" data-i18n="home.hero.photo">Фото — иллюстрация для прототипа</p>
     </section>
 
     <!-- Категории -->
-    <section class="section" aria-labelledby="cats-t" style="padding-top:0">
+    <section class="section section--cats" aria-labelledby="cats-t">
       <div class="container">
         <div class="section__head">
           <div>
@@ -63,6 +42,33 @@
           </div>
         </div>
         <nav class="cats" data-cats aria-label="Категории"></nav>
+      </div>
+    </section>
+
+    <!-- Подборки: полоса второго фирменного цвета -->
+    <section class="colls" aria-labelledby="colls-t">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <h2 class="section__title" id="colls-t" data-i18n="home.coll.title">Подборки на эту неделю</h2>
+            <p class="section__sub" data-i18n="home.coll.sub">Под настроение и погоду. Каждая открывает каталог с готовым фильтром.</p>
+          </div>
+        </div>
+        <div data-colls></div>
+      </div>
+    </section>
+
+    <!-- Популярное -->
+    <section class="section" id="popular" aria-labelledby="pop-t">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <h2 class="section__title" id="pop-t" data-i18n="home.popular.title">Популярное в Калининградской области</h2>
+            <p class="section__sub" data-i18n="home.popular.sub">Сердечко откладывает предложение в избранное, аккаунт не нужен.</p>
+          </div>
+          <a class="btn btn--ghost" href="search.html" data-i18n="home.popular.all">Все предложения</a>
+        </div>
+        <div class="offer-grid offer-grid--4 offer-grid--scroll" data-popular></div>
       </div>
     </section>
 
@@ -90,20 +96,6 @@
       </div>
     </section>
 
-    <!-- Популярное -->
-    <section class="section" id="popular" aria-labelledby="pop-t">
-      <div class="container">
-        <div class="section__head">
-          <div>
-            <h2 class="section__title" id="pop-t" data-i18n="home.popular.title">Популярное в Калининградской области</h2>
-            <p class="section__sub" data-i18n="home.popular.sub">Сердечко откладывает предложение в избранное, аккаунт не нужен.</p>
-          </div>
-          <a class="btn btn--ghost" href="search.html" data-i18n="home.popular.all">Все предложения</a>
-        </div>
-        <div class="offer-grid offer-grid--scroll" data-popular></div>
-      </div>
-    </section>
-
     <!-- Карта -->
     <section class="section" aria-labelledby="map-t">
       <div class="container">
@@ -112,7 +104,7 @@
           <div class="map-teaser__panel">
             <h2 class="section__title" id="map-t" data-i18n="home.map.title">Всё на одной карте</h2>
             <p data-i18n="home.map.text">От дюн Куршской косы до острова Канта: смотрите, что рядом с вашим жильём.</p>
-            <a class="btn btn--primary" href="search.html?cat=tours&amp;view=map"><span data-icon="map"></span><span data-i18n="home.map.cta">Открыть карту экскурсий</span></a>
+            <a class="btn btn--ink" href="search.html?cat=tours"><span data-icon="map"></span><span data-i18n="home.map.cta">Открыть карту экскурсий</span></a>
           </div>
         </div>
       </div>

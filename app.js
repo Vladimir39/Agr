@@ -23,6 +23,13 @@
   };
   theme.apply(theme.get());
 
+  /* ---------- Вариант бренда (доска color-2027): ?brand=2 — бирюза главная, ?brand=1 — вернуть оранжевый ---------- */
+  (() => {
+    const q = qs.get('brand'); let v = q;
+    try { if (q === '2') localStorage.setItem('proto.brand', '2'); else if (q === '1') localStorage.removeItem('proto.brand'); v = localStorage.getItem('proto.brand') || q; } catch (e) { /* приватный режим */ }
+    if (v === '2') document.documentElement.dataset.brand = '2';
+  })();
+
   /* ---------- Даты относительно сегодняшнего дня (демо-данные не устаревают) ---------- */
   const DAY = 864e5;
   const today = () => { const d = new Date(); d.setHours(12, 0, 0, 0); return d; };
@@ -81,14 +88,18 @@
   };
 
   const panoTag = (o) => panosOf(o.id) ? `<span class="media-tag" title="${t('pano.open')}: ${roomsLabel(panosOf(o.id).length)}">${ic('pano', 'icon--sm')}${t('pano.badge')}</span>` : '';
-  const cardHTML = (o) => `
+  /* Оценка и расстояние (2026-12-02). Схема карты: 1 единица ≈ 0,17 км — для прототипа. */
+  const kmBetween = (a, b) => Math.hypot((a.x - b.x) * 10, (a.y - b.y) * 6.8) * 0.17;
+  const kmLabel = (k) => t('cat.km', { n: k < 0.95 ? '<1' : k < 10 ? k.toFixed(1).replace('.', ',') : Math.round(k) });
+  const scoreHTML = (o) => (o.rating ? `<span class="score"><span aria-hidden="true">${ic('star', 'icon--sm')}<b>${fmtR(o.rating)}</b><span class="score__n">${numFmt(o.reviews)}</span></span><span class="visually-hidden">Оценка ${fmtR(o.rating)} из 5, ${numFmt(o.reviews)} ${reviewsW(o.reviews)}</span></span>` : '');
+  const cardHTML = (o, opts) => `
     <article class="card" data-id="${o.id}">
       <div class="card__media">${media(o)}${panoTag(o)}</div>
       ${heartBtn(o)}
       <div class="card__body">
-        <div>${badge(o.type)}</div>
+        <div class="card__top">${badge(o.type)}${scoreHTML(o)}</div>
         <h3 class="card__title"><a href="${href(o)}">${esc(o.title)}</a></h3>
-        <p class="card__meta"><span>${ic('pin')}${esc(o.place)}</span>${o.dur ? `<span>${ic(o.cat === 'events' ? 'calendar' : 'clock')}${esc(o.dur)}</span>` : ''}</p>
+        <p class="card__meta"><span>${ic('pin')}${esc(o.place)}</span>${opts && opts.km != null ? `<span>${kmLabel(opts.km)}</span>` : o.dur ? `<span>${ic(o.cat === 'events' ? 'calendar' : 'clock')}${esc(o.dur)}</span>` : ''}</p>
         <div class="card__foot">${priceHTML(o)}</div>
         ${o.type === 'partner' ? `<p class="card__source">Предложение от: ${esc(o.provider)}</p>` : ''}
       </div>
@@ -106,7 +117,7 @@
     const header = $('[data-header]');
     if (header) {
       header.outerHTML = `
-      <header class="site-header">
+      <header class="site-header${page === 'home' ? ' site-header--over' : ''}">
         <div class="container site-header__row">
           <a class="logo" href="home.html" title="Логотип-заглушка: у продукта пока нет названия">
             <span class="logo__mark">${ic('compass')}</span>
@@ -199,9 +210,8 @@
       e.preventDefault();
       const msgs = {
         ranking: 'Заглушка: здесь будут принципы сортировки выдачи (текст после проверки юристом).',
-        filter: 'В прототипе этот фильтр не работает. Работают «Бронь здесь» и «До 2 000 ₽».',
         registry: 'Заглушка: ссылка на запись гида в реестре.',
-        gallery: 'В прототипе галерея не листается.',
+        reviews: t('offer.reviews.stub'),
         locate: 'В прототипе геолокация не используется.',
         pdf: t('acc.voucher.stub'), review: t('acc.review.stub'), logout: t('acc.stub.logout'), del: t('acc.stub.delete'),
         help: t('sup.stub.help'), edit: t('sup.stub.edit'), account: t('sup.stub.account'),
@@ -255,7 +265,7 @@
     return `<button class="pin pin--${kind}" type="button" data-pin="${o.id}" aria-label="${esc(label)}" ${opts.static ? 'tabindex="-1"' : ''}>${inner}</button>`;
   }
 
-  function renderMap(el, { offers, vb = { x: 0, y: 0, w: MAP_W, h: MAP_H }, route, active, onSelect, controls = true, isStatic = false, fit = null }) {
+  function renderMap(el, { offers, vb = { x: 0, y: 0, w: MAP_W, h: MAP_H }, route, active, onSelect, controls = true, isStatic = false, fit = null, onPlace = null }) {
     el.classList.add('map');
     el.innerHTML = mapSVG(vb, route) +
       `<div class="map__layer">${offers.map((o) => pinHTML(o, { static: isStatic })).join('')}</div>` +
@@ -263,7 +273,7 @@
       `<span class="map__stub-note">${t('map.stub')}</span>`;
     // fit: вписать все пины в видимую область с отступами в пикселях (сверху место под пин, снизу под сноску)
     const fitView = (W, H) => {
-      const pts = offers.map((o) => [o.x, o.y]).concat(fit.points || []); const xs = pts.map((p) => p[0] * 10), ys = pts.map((p) => p[1] * 6.8);
+      const pts = (fit.only ? [] : offers.map((o) => [o.x, o.y])).concat(fit.points || []); const xs = pts.map((p) => p[0] * 10), ys = pts.map((p) => p[1] * 6.8);
       const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
       const { top, right, bottom, left, minW } = fit;
       const bw = Math.max(maxX - minX, 1), bh = Math.max(maxY - minY, 1);
@@ -282,6 +292,7 @@
         b.style.left = (ox + (o.x * 10 - vb.x) * s) + 'px';
         b.style.top = (oy + (o.y * 6.8 - vb.y) * s) + 'px';
       });
+      if (onPlace) onPlace(W, H);
     };
     place();
     if (el._ro) el._ro.disconnect();
@@ -297,9 +308,51 @@
      Страницы
      ========================================================= */
 
+  /* =========================================================
+     2026-12-02: помощники для рейтинга, расстояния и подборок
+     ========================================================= */
+  const fmtR = (r) => r.toFixed(1).replace('.', ',');
+  const numFmt = (n) => n.toLocaleString('ru-RU').replace(/\s/g, NB);
+  const reviewsW = (n) => plural(n, t('offer.reviews.count.one'), t('offer.reviews.count.few'), t('offer.reviews.count.many'));
+  const offersW = (n) => plural(n, t('results.count.one'), t('results.count.few'), t('results.count.many'));
+  const tagCount = (id) => P.offers.filter((o) => (o.tags || []).includes(id)).length;
+  const starsRow = (r, cls = '') => `<span class="stars ${cls}" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<span class="${i <= Math.round(r) ? 'is-on' : ''}">${ic('star', 'icon--sm')}</span>`).join('')}</span>`;
+  const photosOf = (o) => (o.photos || (o.img ? [o.img].concat(others[o.img] || []) : [])).map((k) => P.img[k]).filter(Boolean);
+  const placeOf = (pl) => pl.of || P.regionPlace.of;
+
   /* ---------- Главная ---------- */
+  const collHTML = (c, big) => {
+    const n = tagCount(c.id);
+    return `<a class="coll${big ? ' coll--big' : ''}" href="search.html?tag=${c.id}">
+      <img class="coll__img" src="${c.img}" alt="" loading="eager" style="object-position:${c.pos || 'center'}">
+      <span class="coll__plaque">
+        <span class="coll__title">${esc(c.title)}</span>
+        ${big ? `<span class="coll__sub">${esc(c.sub)}</span>` : ''}
+        <span class="coll__meta">${n} ${offersW(n)}${ic('arrow', 'icon--sm')}</span>
+      </span>
+    </a>`;
+  };
+
   function renderHome() {
     const place = trip.get();
+    const inPlace = place.match ? P.offers.filter((o) => o.place.includes(place.match)) : P.offers;
+
+    /* Первый экран: фото выбранного места, заголовок и поиск поверх */
+    const img = $('[data-hero-img]');
+    if (img) { img.src = place.img || P.regionPlace.img; }
+    $('[data-hero-title]').textContent = place.name;
+    $('[data-hero-lead]').textContent = place.lead || '';
+    $('[data-hero-count]').textContent = `${inPlace.length} ${offersW(inPlace.length)} ${place.in}`;
+    mountHeroSearch($('[data-hs]'));
+
+    /* Шапка поверх фото: прозрачная, пока под ней фото; белая, когда фото ушло вверх */
+    const header = $('.site-header'), hero = $('.home-hero');
+    if (header && hero && 'IntersectionObserver' in window) {
+      new IntersectionObserver(([e]) => header.classList.toggle('is-solid', !e.isIntersecting),
+        { rootMargin: `-${header.offsetHeight}px 0px 0px 0px` }).observe(hero);
+    } else if (header) header.classList.add('is-solid');
+
+    /* Категории */
     const catsT = $('#cats-t');
     if (catsT && place.id !== P.regionPlace.id) catsT.textContent = t('home.cats.title.to', { to: place.to });
     $('[data-cats]').innerHTML = P.catTiles.map((tile) => {
@@ -311,6 +364,24 @@
         <img class="cat__img" src="${tile.img}" alt="" loading="eager">
       </a>`;
     }).join('');
+
+    /* Подборки: крупная «На выходные» + четыре плитки, ниже лента «Рядом с морем» */
+    const colls = $('[data-colls]');
+    if (colls) {
+      const tiles = P.collections.filter((c) => c.id !== 'sea');
+      const sea = P.collections.find((c) => c.id === 'sea');
+      const seaOffers = P.offers.filter((o) => (o.tags || []).includes('sea')).sort((a, b) => (b.rating || 0) - (a.rating || 0));
+      colls.innerHTML = `
+        <div class="colls__grid">${tiles.map((c, i) => collHTML(c, i === 0)).join('')}</div>
+        <div class="colls__ribbon">
+          <div class="section__head">
+            <div><h3 class="colls__ribbon-title">${esc(sea.title)}</h3><p class="section__sub">${esc(sea.sub)}</p></div>
+            <a class="btn btn--ghost" href="search.html?tag=sea">${t('home.coll.more')} · ${seaOffers.length}${ic('arrow', 'icon--sm')}</a>
+          </div>
+          <div class="offer-grid offer-grid--4 offer-grid--scroll">${seaOffers.slice(0, 4).map((o) => cardHTML(o)).join('')}</div>
+        </div>`;
+    }
+
     $('[data-popular]').innerHTML = P.popular.map((id) => cardHTML(P.byId(id))).join('');
     $$('[data-badge]').forEach((el) => { el.outerHTML = badge(el.dataset.badge, el.hasAttribute('data-lg')); });
     const teaser = $('[data-map-teaser]');
@@ -320,56 +391,321 @@
     }
   }
 
-  /* ---------- Выдача ---------- */
+  /* ---------- Поиск на первом экране: куда, даты, гости ---------- */
+  const adultsW = (n) => plural(n, 'взрослый', 'взрослых', 'взрослых');
+  const kidsW = (n) => plural(n, 'ребёнок', 'ребёнка', 'детей');
+  const isoD = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const fromIso = (s) => (s ? new Date(s + 'T12:00:00') : null);
+  const datesText = (a, b) => (a && b ? (isoD(a) === isoD(b) ? fmt(a) : range(a, b)) : a ? fmt(a) : '');
+  const weekend = (next) => {
+    const d = today(); const dow = d.getDay();
+    const sat = dow === 0 ? -1 : 6 - dow;
+    return [dOff(Math.max(0, sat) + (next ? 7 : 0)), dOff(sat + 1 + (next ? 7 : 0))];
+  };
+
+  function mountHeroSearch(form) {
+    if (!form) return;
+    const st = { from: null, to: null, adults: 2, kids: 0 };
+    const quick = [['today', () => [today(), today()]], ['tomorrow', () => [dOff(1), dOff(1)]], ['weekend', () => weekend(false)], ['nextWeekend', () => weekend(true)]];
+    form.innerHTML = `
+      <div class="hs__cell hs__cell--where">
+        <label class="hs__label" for="hs-q">${t('home.search.where')}</label>
+        <input class="hs__input" id="hs-q" name="q" type="search" placeholder="${t('home.search.where.ph')}" autocomplete="off">
+      </div>
+      <div class="hs__cell" data-pop-wrap>
+        <button class="hs__trigger" type="button" aria-expanded="false" aria-controls="hs-dates" data-pop="dates">
+          <span class="hs__label">${t('home.search.dates')}</span><span class="hs__value" data-v="dates"></span>
+        </button>
+        <div class="hs-pop hs-pop--dates" id="hs-dates" role="dialog" aria-label="${t('home.search.dates')}" hidden>
+          <div class="hs-pop__quick" role="group" aria-label="${t('home.search.dates')}">${quick.map(([k]) => `<button class="chip" type="button" data-quick="${k}" aria-pressed="false">${t('home.search.' + k)}</button>`).join('')}</div>
+          <p class="hs-pop__hint">${t('home.search.pick')}</p>
+          <div class="dp" data-cal></div>
+          <div class="hs-pop__foot"><button class="btn btn--quiet" type="button" data-dates-clear>${t('home.search.clear')}</button><button class="btn btn--ink" type="button" data-pop-close>${t('home.search.done')}</button></div>
+        </div>
+      </div>
+      <div class="hs__cell" data-pop-wrap>
+        <button class="hs__trigger" type="button" aria-expanded="false" aria-controls="hs-guests" data-pop="guests">
+          <span class="hs__label">${t('home.search.guests')}</span><span class="hs__value" data-v="guests"></span>
+        </button>
+        <div class="hs-pop hs-pop--guests" id="hs-guests" role="dialog" aria-label="${t('home.search.guests')}" hidden>
+          ${['adults', 'kids'].map((k) => `<div class="gst">
+            <span><span class="gst__t" id="gst-${k}">${t('home.search.' + k)}</span><span class="gst__s">${t('home.search.' + k + '.sub')}</span></span>
+            <span class="stepper stepper--sm" role="group" aria-labelledby="gst-${k}">
+              <button type="button" data-gst="${k}" data-d="-1" aria-label="Меньше">${ic('minus')}</button>
+              <output data-gst-v="${k}" aria-live="polite"></output>
+              <button type="button" data-gst="${k}" data-d="1" aria-label="Больше">${ic('plus')}</button>
+            </span></div>`).join('')}
+          <div class="hs-pop__foot"><span></span><button class="btn btn--ink" type="button" data-pop-close>${t('home.search.done')}</button></div>
+        </div>
+      </div>
+      <button class="btn btn--primary btn--lg hs__submit" type="submit">${ic('search')}<span>${t('search.submit')}</span></button>`;
+
+    const cal = $('[data-cal]', form);
+    const drawCal = () => {
+      const start = today(); const dow = (start.getDay() + 6) % 7; // понедельник = 0
+      const first = dOff(-dow);
+      const days = Array.from({ length: 35 }, (_, i) => new Date(first.getTime() + i * DAY));
+      const a = st.from && isoD(st.from), b = st.to && isoD(st.to), now = isoD(start);
+      cal.innerHTML = `<div class="dp__wd" aria-hidden="true">${['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map((w) => `<span>${w}</span>`).join('')}</div>
+        <div class="dp__grid">${days.map((d) => {
+          const k = isoD(d); const past = k < now;
+          const cls = [k === a && 'is-from', k === b && 'is-to', a && b && k > a && k < b && 'is-in', k === now && 'is-today'].filter(Boolean).join(' ');
+          const m = d.getDate() === 1 ? `<small>${fmt(d, { month: 'short' }).replace('.', '')}</small>` : '';
+          return `<button type="button" class="dp__d ${cls}" data-day="${k}" ${past ? 'disabled' : ''} aria-pressed="${k === a || k === b}" aria-label="${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}">${d.getDate()}${m}</button>`;
+        }).join('')}</div>`;
+    };
+    const sync = () => {
+      $('[data-v="dates"]', form).textContent = datesText(st.from, st.to) || t('home.search.dates.any');
+      $('[data-v="dates"]', form).classList.toggle('is-empty', !st.from);
+      $('[data-v="guests"]', form).textContent = `${st.adults} ${adultsW(st.adults)}${st.kids ? `, ${st.kids} ${kidsW(st.kids)}` : ''}`;
+      ['adults', 'kids'].forEach((k) => {
+        $(`[data-gst-v="${k}"]`, form).textContent = st[k];
+        $(`[data-gst="${k}"][data-d="-1"]`, form).disabled = st[k] <= (k === 'adults' ? 1 : 0);
+        $(`[data-gst="${k}"][data-d="1"]`, form).disabled = st[k] >= (k === 'adults' ? 10 : 6);
+      });
+      $$('[data-quick]', form).forEach((b) => {
+        const [x, y] = quick.find(([k]) => k === b.dataset.quick)[1]();
+        b.setAttribute('aria-pressed', !!(st.from && st.to && isoD(x) === isoD(st.from) && isoD(y) === isoD(st.to)));
+      });
+      drawCal();
+    };
+
+    let openPop = null;
+    const close = (focusBack) => {
+      if (!openPop) return;
+      const trig = $(`[data-pop="${openPop}"]`, form);
+      $('#hs-' + openPop).hidden = true; trig.setAttribute('aria-expanded', 'false');
+      if (focusBack) trig.focus();
+      openPop = null;
+    };
+    const open = (name) => {
+      close(false); openPop = name;
+      const pop = $('#hs-' + name); pop.hidden = false;
+      $(`[data-pop="${name}"]`, form).setAttribute('aria-expanded', 'true');
+      const f = $('button:not([disabled])', pop); if (f) f.focus({ preventScroll: true });
+    };
+    form.addEventListener('click', (e) => {
+      const p = e.target.closest('[data-pop]'); if (p) { if (openPop === p.dataset.pop) close(false); else open(p.dataset.pop); return; }
+      if (e.target.closest('[data-pop-close]')) { close(true); return; }
+      const q = e.target.closest('[data-quick]');
+      if (q) { [st.from, st.to] = quick.find(([k]) => k === q.dataset.quick)[1](); sync(); return; }
+      const d = e.target.closest('[data-day]');
+      if (d && !d.disabled) {
+        const v = fromIso(d.dataset.day);
+        if (!st.from || st.to) { st.from = v; st.to = null; }
+        else if (v < st.from) { st.to = st.from; st.from = v; } else st.to = v;
+        sync(); const again = $(`[data-day="${d.dataset.day}"]`, form); if (again) again.focus();
+        return;
+      }
+      if (e.target.closest('[data-dates-clear]')) { st.from = st.to = null; sync(); return; }
+      const g = e.target.closest('[data-gst]');
+      if (g && !g.disabled) { const k = g.dataset.gst; st[k] += +g.dataset.d; sync(); }
+    });
+    document.addEventListener('pointerdown', (e) => { if (openPop && !e.target.closest('[data-pop-wrap]')) close(false); });
+    form.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openPop) { e.preventDefault(); close(true); } });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const p = new URLSearchParams();
+      const q = $('#hs-q', form).value.trim(); if (q) p.set('q', q);
+      if (st.from) { p.set('from', isoD(st.from)); p.set('to', isoD(st.to || st.from)); }
+      if (st.adults !== 2) p.set('adults', st.adults); if (st.kids) p.set('kids', st.kids);
+      location.href = 'search.html' + (p.toString() ? '?' + p.toString() : '');
+    });
+    sync();
+  }
+
+  /* ---------- Каталог: фильтры, список и карта ---------- */
   function renderSearch() {
-    const cat = qs.get('cat');
-    const q = (qs.get('q') || '').trim();
-    const state = { view: qs.get('view') === 'map' ? 'map' : 'list', own: qs.get('own') === '1', cheap: false, sort: 'pop', active: qs.get('pin') || null };
-    const c = cat ? P.cat(cat) : null;
-    const base = P.offers.filter((o) => (c ? o.cat === c.id : true) && (q ? (o.title + ' ' + o.place).toLowerCase().includes(q.toLowerCase()) : true));
-    const root = $('[data-results]');
+    const place = trip.get();
+    const center = place.x != null ? place : P.regionPlace;
+    const narrow = () => innerWidth <= 900;
+    const types0 = qs.get('types') ? qs.get('types').split(',') : (qs.get('own') === '1' ? ['own'] : []);
+    const st = {
+      cat: qs.get('cat') || '', q: (qs.get('q') || '').trim(),
+      view: qs.get('view') || (narrow() ? 'list' : 'map'),
+      dates: qs.get('dates') || (qs.get('from') ? 'custom' : ''), from: qs.get('from') || '', to: qs.get('to') || '',
+      pmin: +qs.get('pmin') || 0, pmax: +qs.get('pmax') || 0, rating: +qs.get('rating') || 0,
+      types: types0, pano: qs.get('pano') === '1', dist: +qs.get('dist') || 0,
+      tags: qs.get('tag') ? qs.get('tag').split(',').filter((x) => P.collections.some((c) => c.id === x)) : [],
+      sort: qs.get('sort') || 'pop', active: qs.get('pin') || null,
+    };
+    const km = (o) => kmBetween(o, center);
+    const match = (o, s, skip) => {
+      if (skip !== 'cat' && s.cat && o.cat !== s.cat) return false;
+      if (s.q && !(o.title + ' ' + o.place).toLowerCase().includes(s.q.toLowerCase())) return false;
+      if (skip !== 'types' && s.types.length && !s.types.includes(o.type)) return false;
+      if (skip !== 'price' && (s.pmin || s.pmax) && (!o.price || (s.pmin && o.price < s.pmin) || (s.pmax && o.price > s.pmax))) return false;
+      if (skip !== 'rating' && s.rating && !(o.rating >= s.rating)) return false;
+      if (skip !== 'pano' && s.pano && !panosOf(o.id)) return false;
+      if (skip !== 'dist' && s.dist && km(o) > s.dist) return false;
+      if (skip !== 'tags' && s.tags.length && !s.tags.every((x) => (o.tags || []).includes(x))) return false;
+      return true;
+    };
+    const count = (patch, skip) => P.offers.filter((o) => match(o, { ...st, ...patch }, skip)).length;
+    const datesQuick = { today: () => [today(), today()], tomorrow: () => [dOff(1), dOff(1)], weekend: () => weekend(false) };
+    const datesLabel = () => (st.dates === 'custom' ? datesText(fromIso(st.from), fromIso(st.to)) : st.dates ? t('home.search.' + st.dates) : '');
+    const priceLabel = () => (st.pmin && st.pmax ? `${numFmt(st.pmin)}–${rub(st.pmax)}` : st.pmin ? `${t('cat.f.price.from')} ${rub(st.pmin)}` : `${t('cat.f.price.to')} ${rub(st.pmax)}`);
+    const of = placeOf(place);
 
-    $('[data-tabs]').innerHTML = P.categories.map((x) => `<a href="search.html?cat=${x.id}${state.view === 'map' ? '&view=map' : ''}" ${c && c.id === x.id ? 'aria-current="page"' : ''}>${ic(x.icon)}${x.name}</a>`).join('');
-    $('[data-title]').textContent = c ? c.name : q ? t('results.query', { q }) : t('results.all');
-    document.title = ($('[data-title]').textContent) + ' — прототип агрегатора';
-
-    const listEl = $('[data-list]'), mapEl = $('[data-map]'), countEl = $('[data-count]');
+    const listEl = $('[data-list]'), mapEl = $('[data-map]'), countEl = $('[data-count]'), body = $('[data-results]');
+    const filtersEl = $('[data-filters]'), activeEl = $('[data-active]');
     let map;
 
-    function filtered() {
-      let l = base.filter((o) => (!state.own || o.type === 'own') && (!state.cheap || (o.price && o.price <= 2000)));
-      if (state.sort === 'cheap') l = [...l].sort((a, b) => (a.price || 9e9) - (b.price || 9e9));
-      if (state.sort === 'exp') l = [...l].sort((a, b) => (b.price || 0) - (a.price || 0));
-      return l;
+    /* Боковая панель фильтров: рисуется один раз, дальше обновляются только отметки и счётчики */
+    const opt = (type, name, value, label, extra = '') => `<label class="opt"><input type="${type}" name="${name}" value="${value}"><span class="opt__t">${label}</span>${extra}<span class="opt__n" data-n="${name}:${value}"></span></label>`;
+    const rchip = (name, value, label) => `<label class="rchip"><input class="visually-hidden" type="radio" name="${name}" value="${value}"><span>${label}</span></label>`;
+    filtersEl.innerHTML = `
+      <div class="filters__head">
+        <h2 class="filters__title">${t('cat.filters')}</h2>
+        <button class="link-btn" type="button" data-reset-all>${t('cat.reset')}</button>
+        <button class="icon-btn filters__close" type="button" data-filters-close aria-label="${t('cat.filters.close')}">${ic('x')}</button>
+      </div>
+      <fieldset class="fg"><legend class="fg__t">${t('cat.f.dates')}</legend>
+        <div class="fg__chips">${rchip('dates', '', t('cat.f.dates.any'))}${Object.keys(datesQuick).map((k) => rchip('dates', k, t('home.search.' + k))).join('')}${st.from ? rchip('dates', 'custom', esc(datesText(fromIso(st.from), fromIso(st.to)))) : ''}</div>
+        <p class="fg__note">${t('cat.dates.note')}</p>
+      </fieldset>
+      <fieldset class="fg"><legend class="fg__t">${t('cat.f.price')}, ₽</legend>
+        <div class="prange">
+          <label class="prange__f"><span>${t('cat.f.price.from')}</span><input inputmode="numeric" data-pmin placeholder="0" aria-label="Цена от, рублей"><span>₽</span></label>
+          <label class="prange__f"><span>${t('cat.f.price.to')}</span><input inputmode="numeric" data-pmax placeholder="любая" aria-label="Цена до, рублей"><span>₽</span></label>
+        </div>
+        <div class="fg__chips">${[[0, 1000, 'до 1 000'], [1000, 3000, '1–3 тыс.'], [3000, 0, 'от 3 000']].map(([a, b, l]) => `<button class="chip chip--sm" type="button" data-preset="${a}-${b}" aria-pressed="false">${l}</button>`).join('')}</div>
+        <p class="fg__note" data-price-note hidden>${t('cat.f.price.note')}</p>
+      </fieldset>
+      <fieldset class="fg"><legend class="fg__t">${t('cat.f.rating')}</legend>
+        ${opt('radio', 'rating', 0, t('cat.f.rating.any'))}
+        ${[4.5, 4.8].map((r) => opt('radio', 'rating', r, `${ic('star', 'icon--sm opt__star')}${fmtR(r)} и выше`)).join('')}
+      </fieldset>
+      <fieldset class="fg"><legend class="fg__t">${t('cat.f.types')}</legend>
+        ${['own', 'partner', 'info'].map((v) => opt('checkbox', 'types', v, `<span class="opt__dot dot dot--${v}">${ic(v === 'own' ? 'check' : v === 'partner' ? 'external' : 'info')}</span>${t('source.' + v)}`)).join('')}
+      </fieldset>
+      <fieldset class="fg"><legend class="fg__t">${t('cat.f.pano')}</legend>
+        <label class="opt opt--switch"><span class="opt__t">${ic('pano', 'icon--sm')}${t('cat.f.pano.label')}</span><span class="opt__n" data-n="pano:1"></span><input class="switch" type="checkbox" name="pano" value="1"></label>
+      </fieldset>
+      <fieldset class="fg"><legend class="fg__t">${t('cat.f.dist')}</legend>
+        <p class="fg__sub">${t('cat.f.dist.from', { place: 'центра ' + esc(of) })}</p>
+        ${opt('radio', 'dist', 0, t('cat.f.dist.any'))}${[2, 10, 40].map((d) => opt('radio', 'dist', d, `до ${d} км`)).join('')}
+      </fieldset>
+      <fieldset class="fg"><legend class="fg__t">${t('cat.f.tags')}</legend>
+        ${P.collections.map((c) => opt('checkbox', 'tags', c.id, esc(c.title))).join('')}
+      </fieldset>
+      <div class="filters__foot"><button class="btn btn--ink btn--lg btn--block" type="button" data-filters-close>${t('cat.filters.show')} <span data-foot-n></span></button></div>`;
+
+    const syncFilters = () => {
+      $$('input[name="dates"]', filtersEl).forEach((i) => { i.checked = i.value === st.dates; });
+      $$('input[name="rating"]', filtersEl).forEach((i) => { i.checked = +i.value === st.rating; });
+      $$('input[name="dist"]', filtersEl).forEach((i) => { i.checked = +i.value === st.dist; });
+      $$('input[name="types"]', filtersEl).forEach((i) => { i.checked = st.types.includes(i.value); });
+      $$('input[name="tags"]', filtersEl).forEach((i) => { i.checked = st.tags.includes(i.value); });
+      $('input[name="pano"]', filtersEl).checked = st.pano;
+      const pmin = $('[data-pmin]', filtersEl), pmax = $('[data-pmax]', filtersEl);
+      if (document.activeElement !== pmin) pmin.value = st.pmin ? numFmt(st.pmin) : '';
+      if (document.activeElement !== pmax) pmax.value = st.pmax ? numFmt(st.pmax) : '';
+      $$('[data-preset]', filtersEl).forEach((b) => { const [a, c] = b.dataset.preset.split('-').map(Number); b.setAttribute('aria-pressed', a === st.pmin && c === st.pmax && (a || c) ? 'true' : 'false'); });
+      $('[data-price-note]', filtersEl).hidden = !(st.pmin || st.pmax);
+      // счётчики: сколько будет, если выбрать этот вариант (с учётом остальных фильтров)
+      const setN = (key, n) => { const el = $(`[data-n="${key}"]`, filtersEl); if (!el) return; el.textContent = n; el.closest('.opt').classList.toggle('is-zero', n === 0); };
+      [0, 4.5, 4.8].forEach((r) => setN('rating:' + r, count({ rating: r })));
+      [0, 2, 10, 40].forEach((d) => setN('dist:' + d, count({ dist: d })));
+      ['own', 'partner', 'info'].forEach((v) => setN('types:' + v, P.offers.filter((o) => match(o, st, 'types') && o.type === v).length));
+      P.collections.forEach((c) => setN('tags:' + c.id, count({ tags: st.tags.includes(c.id) ? st.tags : st.tags.concat(c.id) })));
+      setN('pano:1', count({ pano: true }));
+    };
+
+    /* Чипы активных фильтров */
+    const activeList = () => {
+      const a = [];
+      if (st.q) a.push(['q', `«${st.q}»`]);
+      if (st.dates) a.push(['dates', datesLabel()]);
+      if (st.pmin || st.pmax) a.push(['price', priceLabel()]);
+      if (st.rating) a.push(['rating', `${t('cat.f.rating')}: ${fmtR(st.rating)}+`]);
+      st.types.forEach((v) => a.push(['type:' + v, t('source.' + v)]));
+      if (st.pano) a.push(['pano', t('cat.f.pano')]);
+      if (st.dist) a.push(['dist', `до ${st.dist} км`]);
+      st.tags.forEach((v) => a.push(['tag:' + v, t('tag.' + v)]));
+      return a;
+    };
+    const removeKey = (k) => {
+      const [kind, v] = k.split(':');
+      if (kind === 'q') st.q = '';
+      if (kind === 'dates') { st.dates = ''; }
+      if (kind === 'price') st.pmin = st.pmax = 0;
+      if (kind === 'rating') st.rating = 0;
+      if (kind === 'type') st.types = st.types.filter((x) => x !== v);
+      if (kind === 'pano') st.pano = false;
+      if (kind === 'dist') st.dist = 0;
+      if (kind === 'tag') st.tags = st.tags.filter((x) => x !== v);
+    };
+    const resetAll = () => Object.assign(st, { q: '', dates: '', pmin: 0, pmax: 0, rating: 0, types: [], pano: false, dist: 0, tags: [] });
+    const chipsHTML = (list) => list.map(([k, l]) => `<button class="chip chip--on" type="button" data-remove="${k}" aria-label="${t('cat.remove')}: ${esc(l)}">${esc(l)}${ic('x', 'icon--sm')}</button>`).join('');
+
+    function sorted(l) {
+      const by = { rating: (a, b) => (b.rating || 0) - (a.rating || 0), cheap: (a, b) => (a.price || 9e9) - (b.price || 9e9), exp: (a, b) => (b.price || 0) - (a.price || 0), near: (a, b) => km(a) - km(b) };
+      return by[st.sort] ? [...l].sort(by[st.sort]) : l;
     }
 
     function draw() {
-      const l = filtered();
-      countEl.textContent = `${l.length} ${plural(l.length, t('results.count.one'), t('results.count.few'), t('results.count.many'))}`;
-      root.classList.toggle('results--map', state.view === 'map');
-      $$('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === state.view));
-      $('[data-own]').setAttribute('aria-pressed', state.own);
-      $('[data-cheap]').setAttribute('aria-pressed', state.cheap);
+      const base = P.offers.filter((o) => match(o, { ...st, types: [], pmin: 0, pmax: 0, rating: 0, pano: false, dist: 0, tags: [] }));
+      const l = sorted(P.offers.filter((o) => match(o, st)));
+      const c = st.cat ? P.cat(st.cat) : null;
+      const title = c ? c.name : st.tags.length === 1 && !st.q ? t('tag.' + st.tags[0]) : st.q ? t('results.query', { q: st.q }) : t('results.all');
+      $('[data-title]').textContent = title; $('[data-crumb]').textContent = title;
+      document.title = title + ' — прототип агрегатора';
+      countEl.textContent = `${l.length} ${offersW(l.length)}${l.length !== base.length ? ' ' + t('cat.count.of', { n: base.length }) : ''}`;
+      $('[data-foot-n]').textContent = `(${l.length})`;
+      const act = activeList();
+      activeEl.innerHTML = act.length ? chipsHTML(act) + `<button class="link-btn" type="button" data-reset-all>${t('cat.reset')}</button>` : '';
+      activeEl.hidden = !act.length;
+      const fBtnN = $('[data-filters-n]'); if (fBtnN) { fBtnN.textContent = act.length || ''; fBtnN.hidden = !act.length; }
+      $$('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === st.cat));
+      $$('[data-tab-n]').forEach((s) => { s.textContent = count({ cat: s.dataset.tabN }, s.dataset.tabN ? '' : 'cat'); });
+      $$('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === st.view));
+      $('[data-sort]').value = st.sort;
+      syncFilters();
 
+      body.classList.toggle('is-map', st.view === 'map');
+      body.classList.toggle('is-empty', !l.length);
       if (!l.length) {
-        const msg = q && !base.length ? t('results.empty.query', { q }) : state.own ? t('results.empty.own') : 'Попробуйте снять фильтры, чтобы увидеть больше предложений.';
-        listEl.innerHTML = `<div class="empty" role="status">
+        const qEmpty = st.q && !base.length;
+        listEl.innerHTML = `<div class="empty empty--catalog" role="status">
           <span class="empty__icon">${ic('search')}</span>
-          <h2>${t('results.empty.title')}</h2><p>${esc(msg)}</p>
-          ${base.length ? `<button class="btn btn--primary" type="button" data-reset>${t('results.empty.reset')}</button>` : `<a class="btn btn--primary" href="home.html">На главную</a>`}
+          <h2>${qEmpty ? t('results.empty.title') : t('cat.empty.title')}</h2>
+          <p>${qEmpty ? esc(t('cat.empty.query', { q: st.q })) : t('cat.empty.text')}</p>
+          ${act.length ? `<div class="empty__chips">${chipsHTML(act)}</div>` : ''}
+          ${act.length ? `<button class="btn btn--primary" type="button" data-reset-all>${t('cat.reset')}</button>` : `<a class="btn btn--primary" href="home.html">${t('cat.crumbs.home')}</a>`}
         </div>`;
-        root.classList.remove('results--map');
+        mapEl.innerHTML = ''; map = null;
         return;
       }
-      listEl.innerHTML = `<div class="offer-grid">${l.map(cardHTML).join('')}</div>`;
-      if (state.view === 'map') {
-        if (!state.active || !l.find((o) => o.id === state.active)) state.active = l[0].id;
-        if (innerWidth > 900) mapEl.style.height = Math.max(480, innerHeight - mapEl.getBoundingClientRect().top - 24) + 'px'; else mapEl.style.height = '';
-        map = renderMap(mapEl, { offers: l, active: state.active, route: null, onSelect: select, fit: { top: 90, right: 100, bottom: 170, left: 60, minW: 380 } });
-        mapEl.insertAdjacentHTML('beforeend', '<div class="callout" data-callout></div>');
-        fillCallout(state.active, false);
-        highlight(state.active);
+      listEl.innerHTML = `<div class="offer-grid offer-grid--catalog">${l.map((o) => cardHTML(o, { km: km(o) })).join('')}</div>`;
+      if (st.view === 'map') {
+        if (!st.active || !l.find((o) => o.id === st.active)) st.active = l[0].id;
+        map = renderMap(mapEl, { offers: l, active: st.active, onSelect: (id) => { select(id); cluster(); },
+          fit: zoomPts ? { top: 120, right: 100, bottom: 200, left: 80, minW: 90, only: true, points: zoomPts } : { top: 90, right: 80, bottom: 170, left: 60, minW: 380 },
+          onPlace: () => cluster() });
+        mapEl.insertAdjacentHTML('beforeend', '<div class="callout" data-callout></div>' + (zoomPts ? `<button class="btn btn--soft map__reset" type="button" data-map-reset>${ic('map', 'icon--sm')}${t('cat.map.all')}</button>` : ''));
+        fillCallout(st.active, false);
+        highlight(st.active);
       }
+    }
+
+    /* Кластеры: пины ближе порога сливаются в кружок с числом; клик приближает карту к ним */
+    let zoomPts = null;
+    function cluster() {
+      const layer = $('.map__layer', mapEl); if (!layer) return;
+      $$('.pin-cluster', layer).forEach((c) => c.parentNode.removeChild(c));
+      const pins = $$('[data-pin]', layer); pins.forEach((b) => b.classList.toggle('is-clustered', false));
+      const [tx, ty] = zoomPts ? [40, 30] : [64, 44];
+      const pos = pins.map((b) => ({ b, id: b.dataset.pin, x: parseFloat(b.style.left), y: parseFloat(b.style.top) }));
+      const used = new Set(st.active ? [st.active] : []);
+      pos.forEach((p) => {
+        if (used.has(p.id)) return; used.add(p.id);
+        const group = pos.filter((q) => !used.has(q.id) && Math.abs(q.x - p.x) < tx && Math.abs(q.y - p.y) < ty);
+        if (!group.length) return;
+        const all = [p, ...group]; all.forEach((q) => { used.add(q.id); q.b.classList.add('is-clustered'); });
+        const cx = all.reduce((a, q) => a + q.x, 0) / all.length, cy = all.reduce((a, q) => a + q.y, 0) / all.length;
+        layer.insertAdjacentHTML('beforeend', `<button class="pin-cluster" type="button" data-cluster="${all.map((q) => q.id).join(',')}" style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px" aria-label="${t('cat.cluster', { n: all.length })}">${all.length}</button>`);
+      });
     }
 
     function fillCallout(id, animate = true) {
@@ -378,9 +714,9 @@
         box.innerHTML = `
           <div class="callout__media">${media(o)}</div>
           <div class="callout__body">
-            <div>${badge(o.type)}</div>
+            <div class="card__top">${badge(o.type)}${scoreHTML(o)}</div>
             <a class="callout__title" href="${href(o)}" style="text-decoration:none">${esc(o.title)}</a>
-            <div class="card__meta"><span>${ic('pin')}${esc(o.place)}</span></div>
+            <div class="card__meta"><span>${ic('pin')}${esc(o.place)}</span><span>${kmLabel(km(o))}</span></div>
             <div>${priceHTML(o)}</div>
           </div>
           <a class="callout__go ${o.type === 'partner' ? 'callout__go--partner' : o.type === 'info' ? 'callout__go--info' : ''}" href="${href(o)}" aria-label="${t('cta.open')}: ${esc(o.title)}">${ic('arrow', 'icon--lg')}</a>`;
@@ -388,65 +724,231 @@
       };
       if (animate && !reduceMotion) { box.classList.add('is-swapping'); setTimeout(put, 120); } else put();
     }
-    function highlight(id) {
-      $$('.card', listEl).forEach((cEl) => cEl.classList.toggle('is-linked', cEl.dataset.id === id));
-    }
+    const highlight = (id) => $$('.card', listEl).forEach((cEl) => cEl.classList.toggle('is-linked', cEl.dataset.id === id));
+    const hot = (id) => {
+      $$('[data-pin]', mapEl).forEach((b) => b.classList.toggle('is-hot', b.dataset.pin === id));
+      $$('[data-cluster]', mapEl).forEach((c) => c.classList.toggle('is-hot', !!id && c.dataset.cluster.split(',').includes(id)));
+      $$('.card', listEl).forEach((cEl) => cEl.classList.toggle('is-hot', cEl.dataset.id === id));
+    };
     function select(id) {
-      state.active = id; fillCallout(id); highlight(id);
+      st.active = id; fillCallout(id); highlight(id);
       const card = $(`.card[data-id="${id}"]`, listEl);
-      if (card && innerWidth > 900) card.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+      if (card && !narrow()) card.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
     }
 
-    // Наведение на карточку подсвечивает пин
-    listEl.addEventListener('pointerover', (e) => { const cEl = e.target.closest('.card'); if (cEl && map) $$('[data-pin]', mapEl).forEach((b) => b.classList.toggle('is-hot', b.dataset.pin === cEl.dataset.id)); });
-    listEl.addEventListener('pointerleave', () => $$('[data-pin]', mapEl).forEach((b) => b.classList.remove('is-hot')));
-
-    document.addEventListener('click', (e) => {
-      const v = e.target.closest('[data-view]'); if (v) { state.view = v.dataset.view; syncURL(); draw(); return; }
-      if (e.target.closest('[data-own]')) { state.own = !state.own; syncURL(); draw(); return; }
-      if (e.target.closest('[data-cheap]')) { state.cheap = !state.cheap; draw(); return; }
-      if (e.target.closest('[data-reset]')) { state.own = false; state.cheap = false; syncURL(); draw(); }
+    /* Наведение: карточка подсвечивает пин, пин подсвечивает карточку (без прокрутки) */
+    listEl.addEventListener('pointerover', (e) => { const cEl = e.target.closest('.card'); if (cEl && map) hot(cEl.dataset.id); });
+    listEl.addEventListener('pointerleave', () => hot(null));
+    listEl.addEventListener('focusin', (e) => { const cEl = e.target.closest('.card'); if (cEl && map) hot(cEl.dataset.id); });
+    mapEl.addEventListener('pointerover', (e) => {
+      const b = e.target.closest('[data-pin]'); if (b) { hot(b.dataset.pin); return; }
+      const c = e.target.closest('[data-cluster]'); hot(null);
+      if (c) c.dataset.cluster.split(',').forEach((id) => { const card = $(`.card[data-id="${id}"]`, listEl); if (card) card.classList.add('is-hot'); });
     });
-    $('[data-sort]').addEventListener('change', (e) => { state.sort = e.target.value; draw(); });
+    mapEl.addEventListener('pointerleave', () => hot(null));
+
+    /* Вкладки категорий */
+    $('[data-tabs]').innerHTML = [['', t('cat.f.cat.all'), 'grid']].concat(P.categories.map((x) => [x.id, x.name, x.icon]))
+      .map(([id, name, icon]) => `<button type="button" data-tab="${id}" aria-pressed="false">${ic(icon)}${name}<span class="cat-tabs__n" data-tab-n="${id}"></span></button>`).join('');
+
+    const update = () => { zoomPts = null; syncURL(); draw(); };
+    document.addEventListener('click', (e) => {
+      const cl = e.target.closest('[data-cluster]');
+      if (cl) { zoomPts = cl.dataset.cluster.split(',').map((id) => { const o = P.byId(id); return [o.x, o.y]; }); draw(); const r = $('[data-map-reset]'); if (r) r.focus(); return; }
+      if (e.target.closest('[data-map-reset]')) { zoomPts = null; draw(); return; }
+      const tab = e.target.closest('[data-tab]'); if (tab) { st.cat = tab.dataset.tab; update(); return; }
+      const v = e.target.closest('[data-view]'); if (v) { st.view = v.dataset.view; update(); return; }
+      const rm = e.target.closest('[data-remove]'); if (rm) { removeKey(rm.dataset.remove); update(); const f = $('[data-remove], [data-tab][aria-pressed="true"]'); if (f) f.focus(); return; }
+      if (e.target.closest('[data-reset-all]')) { resetAll(); update(); return; }
+      const pr = e.target.closest('[data-preset]');
+      if (pr) { const [a, b] = pr.dataset.preset.split('-').map(Number); const on = pr.getAttribute('aria-pressed') === 'true'; st.pmin = on ? 0 : a; st.pmax = on ? 0 : b; update(); return; }
+      if (e.target.closest('[data-filters-open]')) { filtersEl.classList.add('is-open'); document.body.classList.add('filters-open'); $('[data-filters-close]', filtersEl).focus(); return; }
+      if (e.target.closest('[data-filters-close]')) { filtersEl.classList.remove('is-open'); document.body.classList.remove('filters-open'); const ob = $('[data-filters-open]'); if (ob && narrow()) ob.focus(); }
+    });
+    filtersEl.addEventListener('change', (e) => {
+      const i = e.target; if (!i.name) return;
+      if (i.name === 'dates') st.dates = i.value;
+      if (i.name === 'rating') st.rating = +i.value;
+      if (i.name === 'dist') st.dist = +i.value;
+      if (i.name === 'pano') st.pano = i.checked;
+      if (i.name === 'types') st.types = $$('input[name="types"]:checked', filtersEl).map((x) => x.value);
+      if (i.name === 'tags') st.tags = $$('input[name="tags"]:checked', filtersEl).map((x) => x.value);
+      update();
+    });
+    let priceTimer;
+    filtersEl.addEventListener('input', (e) => {
+      if (!e.target.matches('[data-pmin], [data-pmax]')) return;
+      clearTimeout(priceTimer);
+      priceTimer = setTimeout(() => {
+        st.pmin = +$('[data-pmin]', filtersEl).value.replace(/\D/g, '') || 0;
+        st.pmax = +$('[data-pmax]', filtersEl).value.replace(/\D/g, '') || 0;
+        update();
+      }, 350);
+    });
+    filtersEl.addEventListener('keydown', (e) => { if (e.key === 'Escape' && filtersEl.classList.contains('is-open')) $('[data-filters-close]', filtersEl).click(); });
+    $('[data-sort]').addEventListener('change', (e) => { st.sort = e.target.value; update(); });
     function syncURL() {
-      const p = new URLSearchParams(); if (cat) p.set('cat', cat); if (q) p.set('q', q);
-      if (state.view === 'map') p.set('view', 'map'); if (state.own) p.set('own', '1');
-      history.replaceState(null, '', '?' + p.toString());
+      const p = new URLSearchParams();
+      if (st.cat) p.set('cat', st.cat); if (st.q) p.set('q', st.q);
+      if (st.view !== (narrow() ? 'list' : 'map')) p.set('view', st.view);
+      if (st.dates === 'custom') { p.set('from', st.from); p.set('to', st.to); } else if (st.dates) p.set('dates', st.dates);
+      if (st.pmin) p.set('pmin', st.pmin); if (st.pmax) p.set('pmax', st.pmax); if (st.rating) p.set('rating', st.rating);
+      if (st.types.length) p.set('types', st.types.join(',')); if (st.pano) p.set('pano', '1'); if (st.dist) p.set('dist', st.dist);
+      if (st.tags.length) p.set('tag', st.tags.join(',')); if (st.sort !== 'pop') p.set('sort', st.sort);
+      ['adults', 'kids'].forEach((k) => { if (qs.get(k)) p.set(k, qs.get(k)); });
+      history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p.toString() : ''));
     }
+    if (qs.get('filters') === '1' && narrow()) filtersEl.classList.add('is-open');
     draw();
   }
 
   /* ---------- Общие части страницы предложения ---------- */
   const others = { hero: ['tour', 'villa'], tour: ['hero', 'villa'], villa: ['room', 'tour'], room: ['villa', 'hero'], food: ['hero', 'event'], event: ['hero', 'food'] };
+
   function galleryHTML(o) {
-    if (!o.img) return `<div class="gallery" style="grid-template-columns:1fr;grid-template-rows:1fr;height:clamp(200px,24vw,300px)"><div>${media(o)}</div></div>`;
-    const [a, b] = o.gallery || others[o.img];
-    const panos = panosOf(o.id);
-    // Жильё с панорамой: главный кадр — вход в обзор 360°
-    const main = panos
-      ? `<button class="gallery__pano" type="button" data-pano-open="${o.id}" data-pano-room="0" aria-label="${t('pano.open')}: ${esc(o.title)}, ${roomsLabel(panos.length)}">
+    if (!o.img) return `<div class="gallery gallery--tile" id="photos"><div class="gallery__cell">${media(o)}</div></div>`;
+    const ph = photosOf(o); const panos = panosOf(o.id);
+    const n = ph.length >= 5 ? 5 : ph.length >= 3 ? 3 : 1; const cells = ph.slice(0, n);
+    const cell = (src, i) => {
+      if (i === 0 && panos) {
+        return `<div class="gallery__cell"><button class="gallery__pano" type="button" data-pano-open="${o.id}" data-pano-room="0" aria-label="${t('pano.open')}: ${esc(o.title)}, ${roomsLabel(panos.length)}">
           ${media(o)}
           <span class="pano-cta"><span class="pano-cta__icon">${ic('pano', 'icon--lg')}</span><span><span class="pano-cta__title">${t('pano.open')}</span><span class="pano-cta__sub">${roomsLabel(panos.length)} · ${panos.map((r) => r.name.toLowerCase()).join(', ')}</span></span></span>
-        </button>`
-      : media(o);
-    return `<div class="gallery">
-      <div>${main}</div>
-      <div><img src="${P.img[a]}" alt=""></div>
-      <div><img src="${P.img[b]}" alt=""><button class="gallery__count" type="button" data-stub="gallery">${ic('list', 'icon--sm')}Все фото</button></div>
-    </div>`;
+        </button></div>`;
+      }
+      return `<button class="gallery__cell" type="button" data-lb="${i}" aria-label="${t('offer.photos.open', { i: i + 1, n: ph.length })}"><img src="${src}" alt="" loading="eager" ${i === 0 ? `style="object-position:${o.pos || 'center'}"` : ''}></button>`;
+    };
+    return `<div class="gallery gallery--${n}" id="photos">${cells.map(cell).join('')}
+      <button class="gallery__count" type="button" data-lb="${panos ? 1 : 0}">${ic('grid', 'icon--sm')}${t('offer.photos.all', { n: ph.length })}</button></div>`;
   }
-  const backHTML = (o) => `<a class="back-link" href="search.html?cat=${o.cat}">${ic('back', 'icon--sm')}${P.cat(o.cat).name}</a>`;
+
+  /* Просмотр фото на весь экран: стрелки, клавиатура, свайп, миниатюры */
+  const Lightbox = (() => {
+    let dlg, list = [], i = 0, title = '', opener = null;
+    function build() {
+      dlg = document.createElement('dialog'); dlg.className = 'lb';
+      dlg.innerHTML = `
+        <div class="lb__top"><span class="lb__title" data-lb-title></span><span class="lb__count" data-lb-count aria-live="polite"></span>
+          <button class="lb__btn" type="button" data-lb-close aria-label="${t('lightbox.close')}">${ic('x', 'icon--lg')}</button></div>
+        <div class="lb__stage">
+          <button class="lb__btn lb__nav lb__nav--prev" type="button" data-lb-step="-1" aria-label="${t('lightbox.prev')}">${ic('chevronL', 'icon--lg')}</button>
+          <img class="lb__img" data-lb-img alt="">
+          <button class="lb__btn lb__nav lb__nav--next" type="button" data-lb-step="1" aria-label="${t('lightbox.next')}">${ic('chevron', 'icon--lg')}</button>
+        </div>
+        <div class="lb__thumbs" data-lb-thumbs></div>`;
+      document.body.appendChild(dlg);
+      dlg.addEventListener('click', (e) => {
+        if (e.target.closest('[data-lb-close]')) { dlg.close(); return; }
+        const s = e.target.closest('[data-lb-step]'); if (s) { go(i + +s.dataset.lbStep); return; }
+        const th = e.target.closest('[data-lb-i]'); if (th) go(+th.dataset.lbI);
+      });
+      dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); } if (e.key === 'ArrowRight') { e.preventDefault(); go(i + 1); } });
+      dlg.addEventListener('close', () => { document.documentElement.classList.remove('lb-open'); if (opener) opener.focus(); });
+      let x0 = null; const stage = $('.lb__stage', dlg);
+      stage.addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) x0 = e.clientX; });
+      stage.addEventListener('pointerup', (e) => { if (x0 != null && Math.abs(e.clientX - x0) > 48) go(i + (e.clientX < x0 ? 1 : -1)); x0 = null; });
+    }
+    function go(n) {
+      i = (n + list.length) % list.length;
+      const img = $('[data-lb-img]', dlg);
+      img.classList.add('is-swapping');
+      const show = () => { img.onload = () => img.classList.remove('is-swapping'); img.src = list[i]; img.alt = `${title}, фото ${i + 1}`; if (img.complete) img.classList.remove('is-swapping'); };
+      if (reduceMotion || !img.getAttribute('src')) show(); else setTimeout(show, 100);
+      $('[data-lb-count]', dlg).textContent = t('lightbox.counter', { i: i + 1, n: list.length });
+      $$('[data-lb-i]', dlg).forEach((b) => b.setAttribute('aria-current', +b.dataset.lbI === i ? 'true' : 'false'));
+      const cur = $(`[data-lb-i="${i}"]`, dlg); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+    function open(photos, start, ttl, from) {
+      if (!dlg) build();
+      list = photos; title = ttl; opener = from;
+      dlg.setAttribute('aria-label', t('lightbox.title', { title: ttl }));
+      $('[data-lb-title]', dlg).textContent = ttl;
+      $('[data-lb-img]', dlg).removeAttribute('src');
+      $('[data-lb-thumbs]', dlg).innerHTML = photos.map((src, k) => `<button type="button" class="lb__thumb" data-lb-i="${k}" aria-label="${t('offer.photos.open', { i: k + 1, n: photos.length })}"><img src="${src}" alt=""></button>`).join('');
+      document.documentElement.classList.add('lb-open');
+      dlg.showModal(); go(start);
+    }
+    return { open };
+  })();
+
+  const crumbsHTML = (o) => `<nav class="crumbs" aria-label="Навигация"><a href="home.html">${t('cat.crumbs.home')}</a>${ic('chevron', 'icon--sm')}<a href="search.html?cat=${o.cat}">${P.cat(o.cat).name}</a></nav>`;
+  const offerNavHTML = (items) => `<nav class="offer-nav" aria-label="${t('offer.nav')}"><div class="offer-nav__in">${items.filter(Boolean).map(([id, k]) => `<a href="#${id}" data-nav="${id}">${t(k)}</a>`).join('')}</div></nav>`;
   const titleHTML = (o) => `
     <div class="offer__title-row">
       <div>${badge(o.type, true)}<h1 class="offer__title">${esc(o.title)}</h1></div>
       ${heartBtn(o, 'heart--inline')}
     </div>
-    <p class="offer__place"><span>${ic('pin')}${esc(o.place)}</span>${o.dur ? `<span>${ic(o.cat === 'events' ? 'calendar' : 'clock')}${esc(o.dur)}</span>` : ''}</p>`;
+    <p class="offer__place">
+      ${o.rating ? `<a class="score score--link" href="#reviews">${ic('star', 'icon--sm')}<b>${fmtR(o.rating)}</b><span>${numFmt(o.reviews)} ${reviewsW(o.reviews)}</span></a>` : ''}
+      <span>${ic('pin')}${esc(o.place)}</span>${o.dur ? `<span>${ic(o.cat === 'events' ? 'calendar' : 'clock')}${esc(o.dur)}</span>` : ''}
+    </p>`;
   const factsHTML = (items) => `<div class="facts">${items.filter(Boolean).map(([icon, k, v]) => `<div class="fact">${ic(icon)}<span class="fact__label">${k}</span><span class="fact__value">${esc(v)}</span></div>`).join('')}</div>`;
+
+  function includesHTML(o) {
+    const d = (o.inc || o.exc) ? { inc: o.inc || [], exc: o.exc || [] } : P.includesByCat[o.cat];
+    if (!d || (!d.inc.length && !d.exc.length)) return '';
+    return `<section class="block" id="inc"><h2>${t('offer.inc')}</h2><div class="inc">
+      <div><h3 class="inc__h">${t('offer.inc.yes')}</h3><ul class="inc__list">${d.inc.map((x) => `<li>${ic('check', 'icon--sm')}${esc(x)}</li>`).join('')}</ul></div>
+      ${d.exc.length ? `<div><h3 class="inc__h">${t('offer.inc.no')}</h3><ul class="inc__list inc__list--no">${d.exc.map((x) => `<li>${ic('minus', 'icon--sm')}${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    </div></section>`;
+  }
+
+  function whereHTML(o, title) {
+    const near = P.offers.filter((x) => x.id !== o.id && x.x != null).map((x) => [x, kmBetween(x, o)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+    return `<section class="block" id="where"><h2>${title || t('offer.where')}</h2>
+      <p class="where__addr">${ic('pin', 'icon--sm')}${esc(o.address || o.meet || o.place)}</p>
+      <div class="mini-map" data-minimap></div>
+      <h3 class="near__h">${t('offer.nearby')}</h3>
+      <ul class="near">${near.map(([x, k]) => `<li><a class="near__item" href="${href(x)}"><span class="near__media">${media(x)}</span><span class="near__body"><span class="near__title">${esc(x.title)}</span><span class="near__meta">${badge(x.type)}<span>${kmLabel(k)}</span></span></span></a></li>`).join('')}</ul>
+    </section>`;
+  }
+
+  function reviewsHTML(o) {
+    if (!o.rating) return '';
+    const N = o.reviews, R = o.rating;
+    const p5 = Math.min(0.95, Math.max(0.3, (R - 3.9) / 1.15)); const rest = 1 - p5;
+    const counts = [p5, rest * 0.62, rest * 0.22, rest * 0.1, rest * 0.06].map((p) => Math.round(p * N));
+    const pool = (P.reviewPool[o.cat] || P.reviewPool.sights).slice(0, 4);
+    return `<section class="block" id="reviews"><h2>${t('offer.reviews')}</h2>
+      <div class="rv">
+        <div class="rv-sum">
+          <div class="rv-sum__score"><b>${fmtR(R)}</b><span>${t('offer.rating.of')}</span></div>
+          ${starsRow(R, 'stars--lg')}
+          <p class="rv-sum__n">${numFmt(N)} ${reviewsW(N)}</p>
+          <ul class="rv-dist" aria-label="Распределение оценок">${counts.map((c, i) => `<li><span class="rv-dist__k">${5 - i}</span><span class="rv-dist__bar"><i style="width:${(c / N * 100).toFixed(1)}%"></i></span><span class="rv-dist__n">${numFmt(c)}</span></li>`).join('')}</ul>
+          ${o.type === 'partner' ? `<p class="rv-sum__note">${t('offer.reviews.partner')}</p>` : ''}
+        </div>
+        <ul class="rv-list">${pool.map((r) => `<li class="rv-item">
+          <div class="rv-item__head"><span class="avatar" aria-hidden="true">${esc(r.name[0])}</span>
+            <div><div class="rv-item__name">${esc(r.name)}</div><div class="rv-item__date">${fmt(dOff(-r.ago), { day: 'numeric', month: 'long', year: 'numeric' })}</div></div>
+            ${starsRow(r.r)}<span class="visually-hidden">Оценка ${r.r} из 5</span></div>
+          <p class="rv-item__text">${esc(r.text)}</p></li>`).join('')}</ul>
+      </div>
+      <button class="btn btn--ghost" type="button" data-stub="reviews">${t('offer.reviews.all')} · ${numFmt(N)}</button>
+    </section>`;
+  }
+
   function mountMiniMap(o) {
     const el = $('[data-minimap]'); if (!el) return;
     renderMap(el, { offers: [o], route: o.route, active: o.id, controls: false, isStatic: true,
       fit: { top: 80, right: 40, bottom: 40, left: 40, minW: o.route ? 560 : 720, points: o.route } });
+  }
+  /* Общая проводка страницы предложения: галерея, подсветка раздела в навигации */
+  function wireOffer(o) {
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lb]'); if (b) { e.preventDefault(); Lightbox.open(photosOf(o), +b.dataset.lb, o.title, b); }
+    });
+    const links = $$('[data-nav]');
+    if (links.length && 'IntersectionObserver' in window) {
+      const seen = new Map();
+      const io = new IntersectionObserver((es) => {
+        es.forEach((x) => seen.set(x.target.id, x.isIntersecting));
+        const cur = links.map((a) => a.dataset.nav).find((id) => seen.get(id));
+        if (cur) links.forEach((a) => a.toggleAttribute('aria-current', a.dataset.nav === cur));
+      }, { rootMargin: '-140px 0px -55% 0px' });
+      links.forEach((a) => { const s = document.getElementById(a.dataset.nav); if (s) io.observe(s); });
+    }
+    mountMiniMap(o);
   }
 
   /* ---------- Своё предложение ---------- */
@@ -464,8 +966,9 @@
     const nWord = (n) => isNight ? plural(n, 'ночь', 'ночи', 'ночей') : plural(n, 'человек', 'человека', 'человек');
 
     $('[data-offer]').innerHTML = `
-      ${backHTML(o)}
+      ${crumbsHTML(o)}
       ${galleryHTML(o)}
+      ${offerNavHTML([['about', 'offer.nav.about'], includesHTML(o) && ['inc', 'offer.nav.inc'], ['where', 'offer.nav.where'], o.rating && ['reviews', 'offer.nav.reviews']])}
       <div class="offer__grid">
         <div>
           ${titleHTML(o)}
@@ -484,7 +987,8 @@
               </div>
             </div>
           </section>
-          <section class="block"><h2>Описание</h2><div class="prose">${o.text.map((p) => `<p>${esc(p)}</p>`).join('')}</div></section>
+          <section class="block" id="about"><h2>Описание</h2><div class="prose">${o.text.map((p) => `<p>${esc(p)}</p>`).join('')}</div></section>
+          ${includesHTML(o)}
           ${panosOf(o.id) ? `<section class="block" id="pano">
             <h2>${t('pano.section')}</h2><p class="muted block__sub">${t('pano.section.sub')}</p>
             <ul class="rooms">${panosOf(o.id).map((r, i) => `<li><button class="room" type="button" data-pano-open="${o.id}" data-pano-room="${i}">
@@ -492,13 +996,17 @@
               <span class="room__name">${esc(r.name)}</span><span class="room__go">${ic('pano', 'icon--sm')}360°</span>
             </button></li>`).join('')}</ul>
           </section>` : ''}
-          <section class="block"><h2>${o.route ? 'Маршрут' : 'На карте'}</h2><div class="mini-map" data-minimap></div></section>
+          ${whereHTML(o, o.route ? 'Маршрут' : null)}
+          ${reviewsHTML(o)}
           <section class="block"><h2>Условия отмены</h2>
             <div class="note">${ic('info')}<span>Текст-заглушка: бесплатная отмена до 24 часов до начала, позже возврат по правилам поставщика. Настоящие условия появятся после решения по оферте.</span></div>
           </section>
         </div>
         <aside class="panel" aria-label="Бронирование">
-          <div class="panel__price">${rub(o.price)} <small>${t(o.unit)}</small></div>
+          <div class="panel__top">
+            <div class="panel__price">${rub(o.price)} <small>${t(o.unit)}</small></div>
+            ${o.rating ? `<a class="score score--link" href="#reviews">${ic('star', 'icon--sm')}<b>${fmtR(o.rating)}</b><span>${numFmt(o.reviews)}</span></a>` : ''}
+          </div>
           <div>
             <span class="panel__label" id="dl">${isNight ? 'Заезд' : 'Дата'}</span>
             <div class="days" role="group" aria-labelledby="dl">
@@ -537,16 +1045,19 @@
       const s = e.target.closest('[data-slot]'); if (s) { st.s = +s.dataset.slot; sync(); }
       const n = e.target.closest('[data-step]'); if (n && !n.disabled) { st.n = Math.max(1, st.n + +n.dataset.step); sync(); }
     });
-    sync(); mountMiniMap(o);
+    sync(); wireOffer(o);
   }
 
   /* ---------- Партнёрское предложение ---------- */
   function renderPartner() {
     const o = P.byId(qs.get('id')) || P.byId('s2');
     document.title = o.title + ' — прототип';
+    const prices = (o.prices || [{ name: o.provider, price: o.price, note: '', best: true }]).slice().sort((a, b) => a.price - b.price);
+    const min = prices[0];
     $('[data-offer]').innerHTML = `
-      ${backHTML(o)}
+      ${crumbsHTML(o)}
       ${galleryHTML(o)}
+      ${offerNavHTML([['about', 'offer.nav.about'], includesHTML(o) && ['inc', 'offer.nav.inc'], ['where', 'offer.nav.where'], o.rating && ['reviews', 'offer.nav.reviews']])}
       <div class="offer__grid">
         <div>
           ${titleHTML(o)}
@@ -556,42 +1067,56 @@
             o.group ? ['check', 'Включено', o.group] : null,
             ['external', 'Бронь', 'у партнёра'],
           ])}
-          <section class="block"><h2>Описание</h2><div class="prose">${o.text.map((p) => `<p>${esc(p)}</p>`).join('')}</div></section>
-          <section class="block"><h2>На карте</h2><div class="mini-map" data-minimap></div></section>
+          <section class="block" id="about"><h2>Описание</h2><div class="prose">${o.text.map((p) => `<p>${esc(p)}</p>`).join('')}</div></section>
+          ${includesHTML(o)}
+          ${whereHTML(o)}
+          ${reviewsHTML(o)}
         </div>
         <aside class="panel" aria-label="Предложение партнёра">
-          <div class="panel__price">${t('price.from')} ${rub(o.price)} <small>${t(o.unit)}</small></div>
-          <p class="muted" style="font-size:var(--fs-sm);margin-top:-12px">Точная цена и наличие на сайте партнёра</p>
-          <div class="source-line">
-            <span class="source-line__logo">${ic(P.cat(o.cat).icon)}</span>
-            <div><div class="source-line__k">Предложение от:</div><div class="source-line__v">${esc(o.provider)}</div></div>
+          <div class="panel__top">
+            <div class="panel__price">${t('price.from')} ${rub(min.price)} <small>${t(o.unit)}</small></div>
+            ${o.rating ? `<a class="score score--link" href="#reviews">${ic('star', 'icon--sm')}<b>${fmtR(o.rating)}</b><span>${numFmt(o.reviews)}</span></a>` : ''}
           </div>
-          <div class="note note--partner">${ic('info')}<span>Бронирование и оплата на стороне партнёра. Отмена и возврат по его правилам.</span></div>
-          <button class="btn btn--partner btn--lg btn--block" type="button" data-go-partner>${t('cta.partner')} ${ic('external')}</button>
+          <div class="pp">
+            <span class="panel__label">${t('offer.prices')}</span>
+            <ul class="pp__list">${prices.map((p, i) => `<li><button class="pp__row${p.best ? ' is-best' : ''}" type="button" data-go-partner="${i}" aria-label="${t('offer.prices.go', { name: p.name })}: ${t('price.from')} ${rub(p.price)}">
+              <span class="pp__name">${esc(p.name)}${p.note ? `<small>${esc(p.note)}</small>` : ''}</span>
+              <span class="pp__price">${p.best ? `<span class="pp__best">${t('offer.prices.best')}</span>` : ''}${t('price.from')} ${rub(p.price)}</span>
+              ${ic('external', 'icon--sm')}
+            </button></li>`).join('')}</ul>
+            <p class="pp__sub">${t('offer.prices.sub')} Точная цена и наличие — в момент брони.</p>
+          </div>
+          <button class="btn btn--partner btn--lg btn--block" type="button" data-go-partner="0">${t('cta.partner')} ${ic('external')}</button>
         </aside>
       </div>
       <dialog class="modal" data-modal aria-labelledby="mt">
         <div class="modal__body">
           <span class="modal__icon">${ic('external', 'icon--lg')}</span>
           <h2 id="mt">Вы переходите на сайт партнёра</h2>
-          <p>«${esc(o.provider)}» откроется в новой вкладке. Бронирование, оплата и отмена проходят там, по правилам партнёра.</p>
+          <p>«<span data-modal-provider>${esc(min.name)}</span>» откроется в новой вкладке. Бронирование, оплата и отмена проходят там, по правилам партнёра.</p>
           <p>Предложение останется в избранном, если вы его сохранили.</p>
         </div>
         <div class="modal__actions">
-          <a class="btn btn--partner btn--lg btn--block" href="partner.html?id=${o.id}" data-close>Перейти на сайт партнёра ${ic('external')}</a>
+          <a class="btn btn--partner btn--lg btn--block" href="partner.html?id=${o.id}" data-close data-modal-go>Перейти на сайт партнёра ${ic('external')}</a>
           <button class="btn btn--ghost btn--lg btn--block" type="button" data-close autofocus>Остаться здесь</button>
         </div>
       </dialog>`;
     document.body.classList.add('has-mobile-bar');
-    $('[data-mobilebar]').innerHTML = `<div><div class="price">${t('price.from')} ${rub(o.price)} <small>${t(o.unit)}</small></div><div class="card__source">${esc(o.provider)}</div></div><button class="btn btn--partner" type="button" data-go-partner>${t('cta.partner')} ${ic('external')}</button>`;
+    $('[data-mobilebar]').innerHTML = `<div><div class="price">${t('price.from')} ${rub(min.price)} <small>${t(o.unit)}</small></div><div class="card__source">${esc(min.name)}</div></div><button class="btn btn--partner" type="button" data-go-partner="0">${t('cta.partner')} ${ic('external')}</button>`;
     const dlg = $('[data-modal]');
     document.addEventListener('click', (e) => {
-      if (e.target.closest('[data-go-partner]')) { dlg.showModal(); return; }
+      const go = e.target.closest('[data-go-partner]');
+      if (go) {
+        const k = +go.dataset.goPartner || 0; const p = prices[k];
+        $('[data-modal-provider]').textContent = p.name;
+        $('[data-modal-go]').href = `partner.html?id=${o.id}&p=${encodeURIComponent(p.name)}`;
+        dlg.showModal(); return;
+      }
       if (e.target.closest('[data-close]')) { dlg.close(); return; }
       if (e.target === dlg) dlg.close(); // клик по подложке
     });
     if (qs.get('modal') === '1') dlg.showModal();
-    mountMiniMap(o);
+    wireOffer(o);
   }
 
   /* ---------- Справка ---------- */
@@ -600,18 +1125,20 @@
     document.title = o.title + ' — прототип';
     const tours = (o.tours || []).map(P.byId).filter(Boolean);
     $('[data-offer]').innerHTML = `
-      ${backHTML(o)}
+      ${crumbsHTML(o)}
       ${galleryHTML(o)}
+      ${offerNavHTML([['about', 'offer.nav.about'], ['where', 'offer.nav.where'], o.rating && ['reviews', 'offer.nav.reviews']])}
       <div class="offer__grid">
         <div>
           ${titleHTML(o)}
-          <section class="block"><h2>Об этом месте</h2><div class="prose">${o.text.map((p) => `<p>${esc(p)}</p>`).join('')}</div></section>
+          <section class="block" id="about"><h2>Об этом месте</h2><div class="prose">${o.text.map((p) => `<p>${esc(p)}</p>`).join('')}</div></section>
           ${o.hours ? `<section class="block"><h2>Часы работы</h2><ul class="list-plain hours">${o.hours.map(([d, h]) => `<li><span>${d}</span><strong>${h}</strong></li>`).join('')}</ul><p class="muted" style="font-size:var(--fs-xs);margin-top:8px">Часы указаны для примера.</p></section>` : ''}
-          <section class="block" id="route"><h2>Адрес</h2><p class="muted" style="margin-bottom:12px">${esc(o.address || o.place)}</p><div class="mini-map" data-minimap></div></section>
-          ${tours.length ? `<section class="block" id="tours"><h2>Экскурсии сюда</h2><div class="offer-grid">${tours.map(cardHTML).join('')}</div></section>` : ''}
+          ${whereHTML(o, 'Адрес')}
+          ${tours.length ? `<section class="block" id="tours"><h2>Экскурсии сюда</h2><div class="offer-grid">${tours.map((x) => cardHTML(x)).join('')}</div></section>` : ''}
+          ${reviewsHTML(o)}
         </div>
         <aside class="panel" aria-label="Справка">
-          <div>${badge('info')}</div>
+          <div class="panel__top">${badge('info')}${o.rating ? `<a class="score score--link" href="#reviews">${ic('star', 'icon--sm')}<b>${fmtR(o.rating)}</b><span>${numFmt(o.reviews)}</span></a>` : ''}</div>
           <p class="muted" style="font-size:var(--fs-sm)">Это справочная карточка: здесь ничего не бронируется. ${tours.length ? 'Сходить с гидом можно на экскурсии ниже.' : ''}</p>
           ${o.hours ? `<div class="fact"><span class="fact__label">Сегодня</span><span class="fact__value">${o.hours[0][1]}</span></div>` : ''}
           <button class="btn btn--primary btn--lg btn--block" type="button" data-route>${ic('compass')}${t('cta.route')}</button>
@@ -624,7 +1151,7 @@
     document.addEventListener('click', (e) => {
       if (e.target.closest('[data-route]')) { const n = $('[data-route-note]'); n.hidden = false; n.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' }); }
     });
-    mountMiniMap(o);
+    wireOffer(o);
   }
 
   /* ---------- Оформление брони ---------- */
@@ -755,7 +1282,7 @@
   /* ---------- Заглушка партнёра ---------- */
   function renderPartnerStub() {
     const o = P.byId(qs.get('id')) || P.byId('s2');
-    $('[data-stub-name]').textContent = o.provider;
+    $('[data-stub-name]').textContent = qs.get('p') || o.provider;
     $('[data-stub-offer]').textContent = o.title;
     $('[data-stub-back]').href = 'offer-partner.html?id=' + o.id;
   }

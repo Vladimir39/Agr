@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Выдача — прототип</title>
+  <title>Каталог — прототип</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&display=swap">
@@ -11,41 +11,39 @@
 </head>
 <body data-page="search">
   <div data-header></div>
-  <main class="container">
-    <div class="results-head">
-      <a class="back-link" href="home.html"><span data-icon="back" data-icon-cls="icon--sm"></span>Главная</a>
-      <nav class="cat-tabs" data-tabs aria-label="Категории"></nav>
-      <div class="toolbar">
+  <!-- Каталог (2026-12-02): фильтры слева, список, карта справа; наведение карточка ↔ пин -->
+  <main class="catalog">
+    <div class="container container--wide catalog__head">
+      <nav class="crumbs" aria-label="Навигация"><a href="home.html" data-i18n="cat.crumbs.home">Главная</a><span data-icon="chevron" data-icon-cls="icon--sm"></span><span data-crumb aria-current="page"></span></nav>
+      <div class="catalog__title-row">
         <div>
-          <h1 data-title>Экскурсии</h1>
-          <p class="results-head__count" data-count aria-live="polite"></p>
+          <h1 class="catalog__title" data-title>Все предложения</h1>
+          <p class="catalog__count" data-count aria-live="polite"></p>
         </div>
-        <div class="toolbar__right">
+        <div class="catalog__tools">
+          <button class="btn btn--soft catalog__filters-btn" type="button" data-filters-open><span data-icon="sliders"></span><span data-i18n="cat.filters">Фильтры</span><span class="count-badge" data-filters-n hidden></span></button>
           <a href="#" class="ranking-link" data-stub="ranking"><span data-icon="info" data-icon-cls="icon--sm"></span>Как формируется выдача</a>
-          <label class="visually-hidden" for="sort">Сортировка</label>
+          <label class="visually-hidden" for="sort" data-i18n="cat.sort">Сортировка</label>
           <select class="select" id="sort" data-sort>
-            <option value="pop">Популярные</option>
-            <option value="cheap">Дешевле</option>
-            <option value="exp">Дороже</option>
+            <option value="pop">Сначала популярные</option>
+            <option value="rating">Сначала с высокой оценкой</option>
+            <option value="cheap">Сначала дешевле</option>
+            <option value="exp">Сначала дороже</option>
+            <option value="near">Сначала ближе</option>
           </select>
           <div class="segmented" role="group" aria-label="Вид выдачи">
-            <button type="button" data-view="list" aria-pressed="true"><span data-icon="list" data-icon-cls="icon--sm"></span>Список</button>
-            <button type="button" data-view="map" aria-pressed="false"><span data-icon="map" data-icon-cls="icon--sm"></span>Карта</button>
+            <button type="button" data-view="list" aria-pressed="false"><span data-icon="list" data-icon-cls="icon--sm"></span>Список</button>
+            <button type="button" data-view="map" aria-pressed="false"><span data-icon="map" data-icon-cls="icon--sm"></span><span class="only-wide">С картой</span><span class="only-narrow">Карта</span></button>
           </div>
         </div>
       </div>
-      <div class="toolbar" style="margin-top:var(--s-4)">
-        <div class="chips" role="group" aria-label="Фильтры">
-          <button class="chip" type="button" data-stub="filter"><span data-icon="calendar"></span>Даты</button>
-          <button class="chip" type="button" data-cheap aria-pressed="false"><span data-icon="ruble"></span>До 2 000 ₽</button>
-          <button class="chip" type="button" data-stub="filter"><span data-icon="sliders"></span>Тип</button>
-          <button class="chip chip--own" type="button" data-own aria-pressed="false"><span data-icon="check"></span>Только «Бронь здесь»</button>
-        </div>
-      </div>
+      <nav class="cat-tabs" data-tabs aria-label="Категории"></nav>
+      <div class="active-chips" data-active aria-label="Выбранные фильтры" hidden></div>
     </div>
-    <div class="results" data-results>
-      <div class="results__list" data-list></div>
-      <div class="results__map" data-map></div>
+    <div class="container container--wide catalog__body" data-results>
+      <aside class="filters" data-filters aria-label="Фильтры"></aside>
+      <section class="catalog__list" data-list aria-label="Результаты"></section>
+      <div class="catalog__map" data-map></div>
     </div>
   </main>
   <div data-footer></div>

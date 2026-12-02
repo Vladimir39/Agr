@@ -200,9 +200,10 @@ PROTO.catTiles = [
 ];
 
 /* ---------- Стартовая страница: регион и место ----------
-   ДОПУЩЕНИЕ (не подтверждено): кроме Калининградской области в списке три региона «скоро»
-   только для показа паттерна. Какие регионы и когда открывать — открытый вопрос владельцу.
-   Фото: docs/design/generated/city-*-v1.png (Codex), копии в img/city-*.jpg|png. Это иллюстрации, а не фото мест. */
+   Регионы (владелец, 2026-12-02): «Москва и Питер с пометкой скоро, работаем с Калининградской обл».
+   Активна только Калининградская область; Москва и Санкт-Петербург показываются как «скоро».
+   Фото: docs/design/generated/city-*-v1.png (Codex), копии в img/city-*.jpg. Это иллюстрации, а не фото мест.
+   Файлы city-karelia и city-kazan остались в img/, но в прототипе больше не используются. */
 Object.assign(PROTO.t, {
   'start.title': 'Куда едем?',
   'start.regions': 'Регионы',
@@ -222,9 +223,8 @@ Object.assign(PROTO.t, {
 });
 PROTO.regions = [
   { id: 'kaliningrad-oblast', name: 'Калининградская область', lead: 'Море и сосны, дюны Куршской косы и старый город на Преголе.', img: 'img/city-kosa.jpg', live: true },
-  { id: 'spb',     name: 'Санкт-Петербург и область', img: 'img/city-spb.jpg' },
-  { id: 'karelia', name: 'Карелия',   img: 'img/city-karelia.jpg' },
-  { id: 'kazan',   name: 'Татарстан', img: 'img/city-kazan.jpg' },
+  { id: 'moscow', name: 'Москва и Московская область', img: 'img/city-moscow.jpg' },
+  { id: 'spb',    name: 'Санкт-Петербург и область',   img: 'img/city-spb.jpg' },
 ];
 /* in / to — формы для подписей: «в Светлогорске», «в Светлогорск» */
 PROTO.places = [
@@ -581,3 +581,249 @@ PROTO.wizard = {
     price: 4600,
   },
 };
+
+/* =========================================================
+   2026-12-02: главная с фото-героем и подборками, каталог с фильтрами и картой,
+   страница предложения с галереей, «что включено» и отзывами.
+   Рейтинги, отзывы, цены у партнёров и расстояния — вымышленные демо-данные.
+   ========================================================= */
+Object.assign(PROTO.img, {
+  'city-kosa': IMG + 'city-kosa.jpg', 'city-kaliningrad': IMG + 'city-kaliningrad.jpg', 'city-svetlogorsk': IMG + 'city-svetlogorsk.jpg',
+  'city-zelenogradsk': IMG + 'city-zelenogradsk.jpg', 'city-yantarny': IMG + 'city-yantarny.jpg', 'city-baltiysk': IMG + 'city-baltiysk.jpg',
+  forest: IMG + 'gallery-forest.jpg', 'coll-kids': IMG + 'coll-kids.jpg', 'coll-rain': IMG + 'coll-rain.jpg',
+});
+
+/* Центры мест на схеме карты (для «расстояния от …») и подпись под заголовком главной */
+(() => {
+  const extra = {
+    kaliningrad:  { of: 'Калининграда', x: 40.8, y: 63,   lead: 'Собор на острове, Рыбная деревня и кирпичные форты' },
+    kosa:         { of: 'Куршской косы', x: 52,   y: 22,   lead: 'Дюны, Танцующий лес и тихие пляжи' },
+    svetlogorsk:  { of: 'Светлогорска', x: 30,   y: 35.5, lead: 'Деревянные виллы, сосны и променад над морем' },
+    zelenogradsk: { of: 'Зеленоградска', x: 44.6, y: 37,   lead: 'Променад, широкие пляжи и черепичные крыши' },
+    yantarny:     { of: 'Янтарного', x: 15,   y: 43,   lead: 'Самый широкий песчаный пляж побережья' },
+    baltiysk:     { of: 'Балтийска', x: 11.2, y: 57.6, lead: 'Маяк, старая крепость и вид на залив' },
+  };
+  PROTO.places.forEach((p) => Object.assign(p, extra[p.id] || {}));
+  Object.assign(PROTO.regionPlace, { x: 40.8, y: 63, img: 'img/city-kosa.jpg', lead: 'Море и сосны, дюны Куршской косы и старый город на Преголе', of: 'Калининграда' });
+})();
+
+/* Новые справочные места: бесплатные прогулки и музей на случай дождя */
+PROTO.offers.push(
+  { id: 'i4', cat: 'sights', type: 'info', title: 'Променад и Курортный парк Светлогорска', place: 'Светлогорск', dur: 'вход свободный', img: 'city-svetlogorsk', pos: 'center 50%', x: 30.5, y: 34.5,
+    hours: [['Ежедневно', 'круглосуточно']], address: 'Светлогорск, Морской променад', tours: ['t3'],
+    text: ['Деревянный променад вдоль моря и сосновый парк над обрывом. Вниз к морю ходит канатная дорога, но можно и по лестницам.', 'Хорошее место для первого вечера: закат над морем виден прямо с променада.'] },
+  { id: 'i5', cat: 'sights', type: 'info', title: 'Пляж Янтарного', place: 'Янтарный', dur: 'вход свободный', img: 'city-yantarny', pos: 'center 50%', x: 15, y: 41,
+    hours: [['Ежедневно', 'светлое время суток']], address: 'Янтарный, Морская улица', tours: ['t4'],
+    text: ['Широкий песчаный пляж с деревянными спусками через дюны. Летом работают душ, кабинки и прокат лежаков.'] },
+  { id: 'i6', cat: 'sights', type: 'info', title: 'Набережная Зеленоградска', place: 'Зеленоградск', dur: 'вход свободный', img: 'city-zelenogradsk', pos: 'center 50%', x: 44.8, y: 36.4,
+    hours: [['Ежедневно', 'круглосуточно']], address: 'Зеленоградск, променад', tours: ['t1'],
+    text: ['Променад вдоль моря с кафе и пирсом. Отсюда удобно начинать поездку на Куршскую косу.'] },
+  { id: 'i7', cat: 'sights', type: 'info', title: 'Музей янтаря в башне Дона', place: 'Калининград, Верхнее озеро', dur: 'вход от 500 ₽ (пример)', tile: 'sights', x: 43.2, y: 59.5,
+    hours: [['Вт–Вс', '10:00–19:00'], ['Пн', 'выходной']], address: 'Калининград, площадь Василевского', tours: ['t5'],
+    text: ['Коллекция янтаря в кирпичной оборонительной башне: от древних включений до современных украшений.', 'Хороший вариант на дождливый день: с детьми выходит около часа.'] },
+);
+
+/* Рейтинг, число отзывов, теги подборок, фото галереи; у партнёрских — цены у разных партнёров */
+PROTO.offerExtra = {
+  t1: { rating: 4.9, reviews: 128, tags: ['weekend', 'sea'], photos: ['tour', 'forest', 'city-kosa', 'city-zelenogradsk', 'villa'],
+        inc: ['Автобус из Зеленоградска и обратно', 'Билет в национальный парк', 'Гид и рации для группы', 'Чай и пирог на остановке'], exc: ['Обед в посёлке Рыбачий', 'Сувениры'] },
+  t2: { rating: 4.8, reviews: 214, tags: ['weekend', 'kids'], photos: ['hero', 'city-kaliningrad', 'event', 'food'] },
+  t3: { rating: 4.7, reviews: 76, tags: ['weekend', 'sea'], photos: ['villa', 'city-svetlogorsk', 'room', 'forest'] },
+  t4: { rating: 4.6, reviews: 41, tags: ['sea'], photos: ['tour', 'city-yantarny', 'city-baltiysk'] },
+  t5: { rating: 4.9, reviews: 63, tags: ['evening', 'rain'], photos: ['hero', 'city-kaliningrad', 'event'] },
+  e1: { rating: 4.9, reviews: 92, tags: ['evening', 'rain', 'weekend'], photos: ['event', 'hero', 'city-kaliningrad'],
+        inc: ['Место в партере', 'Программа на 90 минут'], exc: ['Гардероб', 'Напитки в антракте'] },
+  e2: { rating: 4.5, reviews: 18, tags: ['evening', 'weekend'], photos: ['food', 'city-kaliningrad', 'hero'],
+        prices: [{ name: 'Билетный сервис', price: 1500, note: 'Электронный билет сразу', best: true }, { name: 'Касса площадки', price: 1700, note: 'Билет на почту в течение часа' }] },
+  e3: { rating: 4.8, reviews: 37, tags: ['kids', 'rain'], photos: ['room', 'villa', 'city-zelenogradsk'],
+        inc: ['Янтарь и фурнитура', 'Инструменты и фартук', 'Украшение забираете с собой'], exc: ['Дополнительные камни'] },
+  s1: { rating: 4.7, reviews: 58, tags: ['sea', 'kids', 'weekend'], photos: ['villa', 'city-zelenogradsk', 'room', 'forest'],
+        inc: ['Завтрак из местных продуктов', 'Велосипеды для гостей', 'Постельное бельё и полотенца', 'Парковка во дворе'], exc: ['Трансфер из аэропорта'] },
+  s5: { rating: 4.8, reviews: 24, tags: ['weekend'], photos: ['cover-s5', 'cover-s5-balcony', 'cover-s5-kitchen', 'cover-s5-bedroom', 'city-kaliningrad'],
+        inc: ['Постельное бельё и полотенца', 'Wi-Fi', 'Кухня с посудой и кофеваркой', 'Уборка перед заездом'], exc: ['Парковка: только городская, платная'] },
+  s6: { rating: 4.9, reviews: 12, tags: ['sea', 'weekend'], photos: ['cover-s6', 'cover-s6-studio', 'city-zelenogradsk', 'forest'],
+        inc: ['Своя терраса с шезлонгами', 'Постельное бельё и полотенца', 'Кухонный уголок', 'Wi-Fi'], exc: ['Завтрак'] },
+  s2: { rating: 4.6, reviews: 312, tags: ['sea', 'kids'], photos: ['room', 'villa', 'city-svetlogorsk', 'forest'],
+        inc: ['Завтрак', 'Сауна', 'Парковка'], exc: ['Трансфер'],
+        prices: [{ name: 'Сервис бронирования отелей', price: 5900, note: 'Бесплатная отмена за 3 дня', best: true }, { name: 'Сервис посуточной аренды', price: 6300, note: 'Оплата при заселении' }, { name: 'Сайт отеля', price: 6500, note: 'Завтрак и сауна включены' }] },
+  s3: { rating: 4.4, reviews: 187, tags: [], photos: ['hero', 'room', 'city-kaliningrad'],
+        prices: [{ name: 'Сервис бронирования отелей', price: 4200, note: 'Бесплатная отмена за сутки', best: true }, { name: 'Сервис посуточной аренды', price: 4500, note: 'Оплата при заселении' }] },
+  s4: { rating: 4.7, reviews: 29, tags: [], photos: ['room', 'city-kaliningrad', 'hero'] },
+  tr1: { rating: 4.9, reviews: 203, tags: ['kids'], inc: ['Встреча с табличкой в зале прилёта', 'Детское кресло по запросу', 'Ожидание до 60 минут при задержке рейса'], exc: [] },
+  tr2: { rating: 4.3, reviews: 1240, tags: ['evening'], prices: [{ name: 'Сервис вызова такси', price: 250, note: 'Подача 5–10 минут', best: true }] },
+  tr3: { rating: null, reviews: 0, tags: [] },
+  tr4: { rating: 4.5, reviews: 860, tags: [], prices: [{ name: 'Сервис продажи билетов', price: 3500, note: 'Авиа и поезда', best: true }, { name: 'Сайт перевозчика', price: 3900, note: 'Только авиа' }] },
+  c1: { rating: 4.4, reviews: 96, tags: [], prices: [{ name: 'Сервис проката автомобилей', price: 2300, note: 'Выдача в аэропорту', best: true }, { name: 'Прокат у вокзала', price: 2600, note: 'Без залога при оплате онлайн' }] },
+  c2: { rating: 4.5, reviews: 51, tags: [], prices: [{ name: 'Сервис проката автомобилей', price: 3800, note: 'Полная страховка', best: true }, { name: 'Прокат у вокзала', price: 4100, note: 'Выдача в центре' }] },
+  f1: { rating: 4.7, reviews: 418, tags: ['evening', 'rain'], photos: ['food', 'city-kaliningrad', 'hero'],
+        prices: [{ name: 'Сервис бронирования столиков', price: 1800, note: 'Средний чек, бронь бесплатно', best: true }] },
+  f2: { rating: 4.8, reviews: 156, tags: ['rain', 'kids'] },
+  i1: { rating: 4.9, reviews: 2104, tags: ['rain', 'kids', 'weekend'], photos: ['hero', 'event', 'city-kaliningrad'] },
+  i2: { rating: 4.9, reviews: 861, tags: ['sea', 'weekend', 'kids'], photos: ['tour', 'forest', 'city-kosa'] },
+  i3: { rating: 4.7, reviews: 1532, tags: ['free', 'evening', 'kids'], photos: ['city-kaliningrad', 'hero', 'food'] },
+  i4: { rating: 4.8, reviews: 940, tags: ['free', 'sea', 'kids', 'weekend'], photos: ['city-svetlogorsk', 'villa', 'forest'] },
+  i5: { rating: 4.7, reviews: 512, tags: ['free', 'sea', 'kids'], photos: ['city-yantarny', 'tour'] },
+  i6: { rating: 4.6, reviews: 388, tags: ['free', 'sea', 'kids', 'weekend'], photos: ['city-zelenogradsk', 'villa'] },
+  i7: { rating: 4.8, reviews: 1205, tags: ['rain', 'kids'] },
+};
+PROTO.offers.forEach((o) => Object.assign(o, PROTO.offerExtra[o.id] || {}));
+
+/* Что включено — по умолчанию для категории, если у предложения нет своего списка */
+PROTO.includesByCat = {
+  tours:     { inc: ['Гид по программе', 'Рации для группы'], exc: ['Обед', 'Входные билеты, если не указано иное'] },
+  events:    { inc: ['Билет на мероприятие'], exc: ['Гардероб и напитки'] },
+  stay:      { inc: ['Постельное бельё и полотенца', 'Wi-Fi'], exc: ['Трансфер', 'Завтрак, если не указан'] },
+  transport: { inc: ['Поездка по маршруту'], exc: [] },
+  cars:      { inc: ['ОСАГО', 'Пробег без ограничений'], exc: ['Топливо', 'Детское кресло (у партнёра)'] },
+  food:      { inc: ['Бронь столика'], exc: ['Блюда оплачиваются на месте'] },
+};
+
+/* Подборки на главной: каждая ведёт в каталог с тегом (?tag=…) */
+PROTO.collections = [
+  { id: 'weekend', title: 'На выходные',     sub: 'Поездка на косу, концерт в субботу и где остановиться', img: 'img/tour.jpg',             pos: 'center 55%' },
+  { id: 'kids',    title: 'С детьми',         sub: 'Пляжи, короткие маршруты и мастер-классы',              img: 'img/coll-kids.jpg',        pos: '70% 60%' },
+  { id: 'free',    title: 'Бесплатно',        sub: 'Променады, набережные и пляжи',                         img: 'img/city-svetlogorsk.jpg', pos: 'center 50%' },
+  { id: 'evening', title: 'Вечером',          sub: 'Огни набережной, органный зал и ужин',                  img: 'img/city-kaliningrad.jpg', pos: 'center 50%' },
+  { id: 'rain',    title: 'В плохую погоду',  sub: 'Музеи, кафе и концерты под крышей',                     img: 'img/coll-rain.jpg',        pos: '70% 60%' },
+  { id: 'sea',     title: 'Рядом с морем',    sub: 'Жильё и прогулки, откуда до пляжа пешком',              img: 'img/city-yantarny.jpg',    pos: 'center 50%' },
+];
+
+/* Отзывы-примеры по категориям (имена вымышленные). ago — сколько дней назад. */
+PROTO.reviewPool = {
+  tours: [
+    { name: 'Екатерина', ago: 6, r: 5, text: 'Гид рассказывала так, что дети не отходили ни на шаг. Тропа через дюны — лучшее, что видели за поездку. Возьмите ветровку: наверху дует.' },
+    { name: 'Андрей', ago: 13, r: 5, text: 'Группа маленькая, автобус чистый, по времени всё как в описании. Чай с пирогом на остановке — приятная мелочь.' },
+    { name: 'Ольга и Сергей', ago: 24, r: 4, text: 'Всё понравилось, только обеда ждали долго. Лучше взять с собой перекус.' },
+    { name: 'Марина', ago: 40, r: 5, text: 'Брали в последний момент, подтверждение пришло сразу. Место встречи понятное, гид позвонила накануне.' },
+  ],
+  stay: [
+    { name: 'Наталья', ago: 4, r: 5, text: 'Чисто, тепло, хозяин встретил и всё показал. Вид из окна такой же, как на фото. Вернёмся летом.' },
+    { name: 'Игорь', ago: 18, r: 5, text: 'Удобная кухня, хорошие матрасы, ночью тихо. До набережной две минуты.' },
+    { name: 'Алина', ago: 31, r: 4, text: 'Всё как на фото и в обзоре 360°. Минус — нет своей парковки, искали место во дворах.' },
+    { name: 'Павел', ago: 52, r: 5, text: 'Заселились раньше времени, хозяйка пошла навстречу. Рекомендую.' },
+  ],
+  events: [
+    { name: 'Ирина', ago: 9, r: 5, text: 'Звук органа в этом зале не забыть. Места в партере отличные, начали минута в минуту.' },
+    { name: 'Денис', ago: 21, r: 5, text: 'Купили билеты за час до начала, на входе показали код с телефона.' },
+    { name: 'Светлана', ago: 35, r: 4, text: 'Программа прекрасная, но гардероб маленький, после концерта очередь.' },
+  ],
+  transport: [
+    { name: 'Михаил', ago: 3, r: 5, text: 'Рейс задержали на 40 минут, водитель дождался без доплаты. Кресло для ребёнка было.' },
+    { name: 'Юлия', ago: 15, r: 5, text: 'Машина чистая, доехали быстро, водитель помог с чемоданами.' },
+    { name: 'Роман', ago: 28, r: 4, text: 'Всё хорошо, только табличку сначала не заметили: встреча у другого выхода.' },
+  ],
+  cars: [
+    { name: 'Константин', ago: 7, r: 5, text: 'Машину выдали в аэропорту за десять минут. Залог вернули на следующий день.' },
+    { name: 'Анна', ago: 26, r: 4, text: 'Нормальная машина для поездки на косу. Детское кресло пришлось просить отдельно.' },
+  ],
+  food: [
+    { name: 'Виктория', ago: 5, r: 5, text: 'Уха и копчёная рыба — то, ради чего стоит прийти. Столик у окна, вид на реку.' },
+    { name: 'Глеб', ago: 19, r: 4, text: 'Вкусно, но в субботу вечером шумно. Бронируйте заранее.' },
+    { name: 'Татьяна', ago: 44, r: 5, text: 'Приветливый персонал, быстро принесли детское меню.' },
+  ],
+  sights: [
+    { name: 'Елена', ago: 2, r: 5, text: 'Пришли к открытию, людей почти не было. Обязательно поднимитесь наверх: видно весь остров.' },
+    { name: 'Артём', ago: 16, r: 5, text: 'Красиво в любую погоду. С детьми гуляли больше часа, нашли скамейки у воды.' },
+    { name: 'Ксения', ago: 33, r: 4, text: 'Место замечательное, но летом днём много людей. Вечером спокойнее.' },
+  ],
+};
+
+Object.assign(PROTO.t, {
+  /* главная: первый экран */
+  'home.hero.photo': 'Фото — иллюстрация для прототипа',
+  'home.search.where': 'Куда или что',
+  'home.search.where.ph': 'Место, экскурсия, отель или событие',
+  'home.search.dates': 'Даты',
+  'home.search.dates.any': 'Любые даты',
+  'home.search.guests': 'Гости',
+  'home.search.adults': 'Взрослые',
+  'home.search.adults.sub': 'от 14 лет',
+  'home.search.kids': 'Дети',
+  'home.search.kids.sub': 'до 14 лет',
+  'home.search.done': 'Готово',
+  'home.search.clear': 'Сбросить',
+  'home.search.today': 'Сегодня',
+  'home.search.tomorrow': 'Завтра',
+  'home.search.weekend': 'Эти выходные',
+  'home.search.nextWeekend': 'Следующие выходные',
+  'home.search.pick': 'Нажмите на первый и последний день',
+  'home.search.count': '{n} предложений {in}',
+  /* главная: подборки */
+  'home.coll.title': 'Подборки на эту неделю',
+  'home.coll.sub': 'Под настроение и погоду. Каждая открывает каталог с готовым фильтром.',
+  'home.coll.more': 'Смотреть все',
+  'home.cats.title2': 'Что нужно для поездки',
+  /* каталог */
+  'cat.crumbs.home': 'Главная',
+  'cat.filters': 'Фильтры',
+  'cat.filters.close': 'Закрыть фильтры',
+  'cat.filters.show': 'Показать',
+  'cat.reset': 'Сбросить все',
+  'cat.f.cat': 'Категория',
+  'cat.f.cat.all': 'Все категории',
+  'cat.f.dates': 'Даты',
+  'cat.f.dates.any': 'Любые',
+  'cat.f.price': 'Цена',
+  'cat.f.price.from': 'от',
+  'cat.f.price.to': 'до',
+  'cat.f.price.note': 'С фильтром по цене справочные места скрыты: у них нет цены.',
+  'cat.f.rating': 'Оценка гостей',
+  'cat.f.rating.any': 'Любая',
+  'cat.f.types': 'Где бронировать',
+  'cat.f.pano': 'Обзор 360°',
+  'cat.f.pano.label': 'Только с обзором 360°',
+  'cat.f.dist': 'Расстояние',
+  'cat.f.dist.any': 'Любое',
+  'cat.f.dist.from': 'от {place}',
+  'cat.f.tags': 'Подборки',
+  'cat.sort': 'Сортировка',
+  'cat.sort.pop': 'Сначала популярные',
+  'cat.sort.rating': 'Сначала с высокой оценкой',
+  'cat.sort.cheap': 'Сначала дешевле',
+  'cat.sort.exp': 'Сначала дороже',
+  'cat.sort.near': 'Сначала ближе',
+  'cat.view': 'Вид выдачи',
+  'cat.view.list': 'Список',
+  'cat.view.map': 'С картой',
+  'cat.view.mapOnly': 'Карта',
+  'cat.count.of': 'из {n}',
+  'cat.dates.note': 'В прототипе даты не сужают выдачу: свободные места проверяются на странице предложения.',
+  'cat.empty.title': 'Под эти фильтры ничего не подходит',
+  'cat.empty.text': 'Снимите один из фильтров или сбросьте все сразу.',
+  'cat.empty.query': 'По запросу «{q}» ничего нет. Попробуйте другое слово или откройте категорию.',
+  'cat.remove': 'Убрать фильтр',
+  'cat.map.all': 'Вся карта',
+  'cat.cluster': '{n} предложений рядом, приблизить',
+  'cat.km': '{n} км',
+  /* предложение */
+  'offer.nav': 'Разделы страницы',
+  'offer.nav.photos': 'Фото',
+  'offer.nav.about': 'Описание',
+  'offer.nav.inc': 'Что включено',
+  'offer.nav.where': 'Расположение',
+  'offer.nav.reviews': 'Отзывы',
+  'offer.photos.all': 'Все фото · {n}',
+  'offer.photos.open': 'Открыть фото {i} из {n}',
+  'offer.inc': 'Что включено',
+  'offer.inc.yes': 'Включено',
+  'offer.inc.no': 'Оплачивается отдельно',
+  'offer.where': 'Расположение',
+  'offer.nearby': 'Рядом',
+  'offer.reviews': 'Отзывы',
+  'offer.reviews.count.one': 'отзыв', 'offer.reviews.count.few': 'отзыва', 'offer.reviews.count.many': 'отзывов',
+  'offer.reviews.all': 'Показать все отзывы',
+  'offer.reviews.stub': 'В прототипе показаны отзывы-примеры.',
+  'offer.reviews.partner': 'Отзывы оставили наши пользователи после поездки. Отзывы с сайтов партнёров здесь не показываются.',
+  'offer.reviews.none': 'Пока нет отзывов',
+  'offer.rating.of': 'из 5',
+  'offer.prices': 'Цена у партнёров',
+  'offer.prices.sub': 'Бронь и оплата на сайте выбранного партнёра.',
+  'offer.prices.best': 'Лучшая цена',
+  'offer.prices.go': 'Перейти к партнёру {name}',
+  'lightbox.title': 'Фото: {title}',
+  'lightbox.close': 'Закрыть просмотр',
+  'lightbox.prev': 'Предыдущее фото',
+  'lightbox.next': 'Следующее фото',
+  'lightbox.counter': '{i} из {n}',
+  'tag.weekend': 'На выходные', 'tag.kids': 'С детьми', 'tag.free': 'Бесплатно', 'tag.evening': 'Вечером', 'tag.rain': 'В плохую погоду', 'tag.sea': 'Рядом с морем',
+});
